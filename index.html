@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ContractIQ — IR CLM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f4f1;color:#1a1a1a}
+#loginScreen{display:none}
+#appScreen{display:block}
+.app{display:flex;height:100vh}
+.sidebar{width:220px;min-width:220px;background:#fff;border-right:0.5px solid #e8e5df;display:flex;flex-direction:column}
+.sidebar-logo{padding:18px 16px;border-bottom:0.5px solid #e8e5df}
+.sidebar-logo span{font-size:14px;font-weight:600}
+.sidebar-logo small{display:block;font-size:11px;color:#999;margin-top:2px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:9px 16px;font-size:13px;color:#666;cursor:pointer;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:#f5f4f1;color:#1a1a1a}
+.nav-item.active{background:#f5f4f1;color:#1a1a1a;font-weight:500}
+.nav-icon{width:15px;height:15px;opacity:.5;flex-shrink:0}
+.nav-section{padding:12px 16px 4px;font-size:10px;font-weight:600;color:#bbb;letter-spacing:.07em;text-transform:uppercase}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{background:#fff;border-bottom:0.5px solid #e8e5df;padding:12px 20px;display:flex;align-items:center;gap:12px}
+.search-wrap{flex:1;position:relative}
+.search-wrap input{width:100%;padding:7px 12px 7px 32px;font-size:13px;border-radius:8px;border:0.5px solid #d8d5cf;background:#f5f4f1;color:#1a1a1a;outline:none}
+.search-wrap input:focus{border-color:#999}
+.s-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:#bbb;pointer-events:none}
+.btn{padding:7px 14px;font-size:13px;border-radius:8px;border:0.5px solid #d8d5cf;background:#fff;color:#1a1a1a;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#f5f4f1}
+.btn-primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn-primary:hover{opacity:.85}
+.btn-danger{background:#fff;color:#a32d2d;border-color:#e8b4b4}
+.btn-danger:hover{background:#fff5f5}
+.btn-blue{background:#eef3ff;color:#2d4da3;border-color:#c2d0f5}
+.btn-blue:hover{background:#e0eaff}
+.content{flex:1;overflow-y:auto;padding:20px}
+.view{display:none}
+.view.active{display:block}
+.stats-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.stat-card{background:#f5f4f1;border-radius:8px;padding:12px 16px}
+.stat-label{font-size:11px;color:#888;margin-bottom:4px}
+.stat-val{font-size:20px;font-weight:500}
+.table-wrap{background:#fff;border:0.5px solid #e8e5df;border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+th{text-align:left;padding:9px 12px;font-size:11px;font-weight:500;color:#888;border-bottom:0.5px solid #e8e5df;background:#faf9f7;cursor:pointer;user-select:none}
+th .sa{opacity:.3;margin-left:3px;font-size:10px}
+th.sort-asc .sa,th.sort-desc .sa{opacity:1}
+th.sort-desc .sa{display:inline-block;transform:rotate(180deg)}
+td{padding:9px 12px;border-bottom:0.5px solid #e8e5df;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#faf9f7}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500}
+.badge-green{background:#eaf3de;color:#3b6d11}
+.badge-amber{background:#faeeda;color:#854f0b}
+.inline-edit{font-size:11px;padding:3px 5px;border:0.5px solid transparent;border-radius:5px;background:transparent;color:#1a1a1a;width:100%;max-width:100px}
+.inline-edit:hover,.inline-edit:focus{border-color:#d0cdc6;background:#fff;outline:none}
+.badge-gray{background:#f1efe8;color:#5f5e5a}
+.badge-blue{background:#eef3ff;color:#2d4da3}
+.badge-red{background:#fde8e8;color:#a32d2d}
+.badge-purple{background:#f0ebff;color:#5b21b6}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.section-title{font-size:15px;font-weight:500}
+.panel-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:100}
+.panel-overlay.open{display:block}
+.panel{position:fixed;top:0;right:0;width:580px;height:100%;background:#fff;overflow-y:auto;border-left:0.5px solid #e8e5df;z-index:101}
+.panel-header{padding:16px 20px;border-bottom:0.5px solid #e8e5df;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1}
+.panel-header h2{font-size:15px;font-weight:500}
+.close-btn{background:none;border:none;cursor:pointer;font-size:20px;color:#888;line-height:1}
+.clause-block{padding:16px 20px;border-bottom:0.5px solid #e8e5df}
+.clause-label{font-size:10px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.clause-summary{font-size:13px;margin-bottom:8px;line-height:1.6}
+.clause-full{font-size:12px;color:#666;background:#f5f4f1;border-radius:8px;padding:10px 12px;line-height:1.6;max-height:130px;overflow-y:auto;display:none}
+.clause-full.show{display:block}
+.toggle-full{font-size:11px;color:#999;cursor:pointer;border:none;background:none;text-decoration:underline;margin-top:4px}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px 20px;border-bottom:0.5px solid #e8e5df}
+.meta-item label{font-size:11px;color:#888;display:block;margin-bottom:2px}
+.meta-item span{font-size:13px;font-weight:500}
+.flag-cell{font-size:11px;color:#854f0b;background:#faeeda;padding:2px 6px;border-radius:3px;display:inline-block;margin:2px}
+.panel-actions{padding:12px 20px;border-bottom:0.5px solid #e8e5df;display:flex;gap:8px;flex-wrap:wrap}
+.api-key-bar{display:flex;gap:8px;align-items:center;background:#f5f4f1;border-radius:8px;padding:10px 14px;margin-bottom:16px;border:0.5px solid #e8e5df}
+.api-key-bar label{font-size:12px;color:#666;white-space:nowrap}
+.api-key-bar input{flex:1;font-size:12px;border:0.5px solid #d8d5cf;border-radius:6px;padding:5px 10px;background:#fff;color:#1a1a1a;font-family:monospace;outline:none}
+.api-status{font-size:11px;white-space:nowrap}
+.upload-modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.upload-card{border:1.5px dashed #d8d5cf;border-radius:12px;padding:20px 16px;text-align:center;cursor:pointer;transition:background .15s}
+.upload-card:hover{background:#f5f4f1}
+.upload-card input{display:none}
+.upload-card h4{font-size:13px;font-weight:500;margin:8px 0 4px}
+.upload-card p{font-size:11px;color:#888;line-height:1.4}
+.upload-card svg{color:#bbb}
+.drop-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center}
+.drop-overlay.active{display:flex}
+.drop-box{background:#fff;border:2px dashed #999;border-radius:12px;padding:48px 64px;text-align:center}
+.drop-box h3{font-size:16px;font-weight:500;margin-bottom:6px}
+.drop-box p{font-size:13px;color:#888}
+.batch-header{background:#f5f4f1;border-radius:8px;padding:12px 16px;margin-bottom:12px;display:none}
+.batch-header.active{display:block}
+.batch-title{font-size:13px;font-weight:500;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+.batch-bar{height:3px;background:#e0ddd6;border-radius:2px;overflow:hidden}
+.batch-fill{height:100%;background:#1a1a1a;border-radius:2px;transition:width .4s ease}
+.batch-stats{font-size:11px;color:#888;margin-top:6px;display:flex;gap:16px}
+.queue-scroll{max-height:420px;overflow-y:auto}
+.queue-item{background:#fff;border:0.5px solid #e8e5df;border-radius:8px;padding:10px 14px;margin-bottom:6px}
+.qi-row{display:flex;align-items:center;gap:10px}
+.qi-folder{font-size:11px;color:#bbb}
+.qi-name{font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qi-size{font-size:11px;color:#888}
+.qi-status{font-size:12px;white-space:nowrap;min-width:80px;text-align:right}
+.progress-bar{height:2px;background:#f0ede8;border-radius:2px;margin-top:6px;overflow:hidden}
+.progress-fill{height:100%;background:#1a1a1a;border-radius:2px;transition:width .5s ease}
+.dot-row{display:inline-flex;gap:3px;align-items:center}
+.dot{width:5px;height:5px;border-radius:50%;background:#bbb;animation:pulse 1.2s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.2s}
+.dot:nth-child(3){animation-delay:.4s}
+@keyframes pulse{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.clause-filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.clause-chip{padding:5px 12px;border-radius:20px;font-size:12px;border:0.5px solid #d8d5cf;background:#fff;cursor:pointer;color:#666}
+.clause-chip.sel{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.clause-result-card{background:#fff;border:0.5px solid #e8e5df;border-radius:12px;margin-bottom:12px;overflow:hidden}
+.clause-result-header{padding:12px 16px;border-bottom:0.5px solid #e8e5df;display:flex;align-items:center;justify-content:space-between}
+.clause-result-header h3{font-size:13px;font-weight:500}
+.clause-result-body{padding:12px 16px}
+.cr-summary{font-size:13px;line-height:1.6;margin-bottom:6px}
+.cr-full-text{font-size:12px;color:#666;background:#f5f4f1;border-radius:8px;padding:10px 12px;line-height:1.6;display:none;margin-top:8px}
+.cr-full-text.show{display:block}
+.cube-wrap{background:#fff;border:0.5px solid #e8e5df;border-radius:12px;overflow-x:auto}
+.cube-wrap table{table-layout:auto;min-width:900px}
+.empty-state{text-align:center;padding:40px;color:#888;font-size:13px}
+.empty-state p{margin-top:6px;font-size:12px}
+.sidebar-footer{padding:12px 16px;border-top:0.5px solid #e8e5df;display:flex;align-items:center;justify-content:space-between}
+.sidebar-footer span{font-size:11px;color:#bbb}
+.logout-btn{font-size:11px;color:#bbb;background:none;border:none;cursor:pointer;text-decoration:underline}
+.logout-btn:hover{color:#666}
+.notes-area{width:100%;min-height:80px;font-size:12px;border:0.5px solid #d8d5cf;border-radius:8px;padding:10px;resize:vertical;font-family:inherit;color:#1a1a1a;background:#faf9f7;outline:none;margin-top:4px}
+.notes-area:focus{border-color:#999}
+.notes-saved{font-size:11px;color:#3b6d11;margin-top:4px;display:none}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;font-size:12px;padding:8px 18px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:999}
+.toast.show{opacity:1}
+/* REDLINE */
+.deal-context-bar{background:#fff;border:0.5px solid #e8e5df;border-radius:12px;padding:16px 20px;margin-bottom:16px}
+.deal-context-bar h3{font-size:12px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+.deal-context-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.dc-field label{font-size:11px;color:#666;display:block;margin-bottom:5px;font-weight:500}
+.dc-field select,.dc-field input{width:100%;padding:7px 10px;font-size:12px;border:0.5px solid #d8d5cf;border-radius:7px;background:#faf9f7;color:#1a1a1a;outline:none}
+.dc-field select:focus,.dc-field input:focus{border-color:#999;background:#fff}
+/* Stance selector */
+.stance-selector{display:flex;gap:8px;margin-top:4px}
+.stance-btn{flex:1;padding:7px 6px;font-size:11px;border-radius:7px;border:1.5px solid #e0ddd6;background:#faf9f7;cursor:pointer;text-align:center;font-weight:500;transition:all .15s;line-height:1.3}
+.stance-btn:hover{border-color:#999}
+.stance-btn.sel-hardline{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.stance-btn.sel-balanced{background:#eef3ff;color:#2d4da3;border-color:#2d4da3}
+.stance-btn.sel-pragmatic{background:#eaf3de;color:#3b6d11;border-color:#3b6d11}
+.stance-label{font-size:9px;display:block;opacity:.7;margin-top:2px}
+.redline-select-row{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.redline-select-row select{flex:1;padding:9px 12px;font-size:13px;border:0.5px solid #d8d5cf;border-radius:8px;background:#fff;color:#1a1a1a;outline:none}
+.risk-banner{border-radius:10px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:16px}
+.risk-banner.low{background:#eaf3de;border:0.5px solid #b8d89a}
+.risk-banner.medium{background:#faeeda;border:0.5px solid #f0c080}
+.risk-banner.high{background:#fde8e8;border:0.5px solid #f0a0a0}
+.risk-banner.critical{background:#4a1111;color:#fff;border:0.5px solid #a32d2d}
+.risk-score{font-size:22px;font-weight:600;min-width:80px}
+.risk-summary{font-size:13px;line-height:1.55}
+.rdline-table{background:#fff;border:0.5px solid #e8e5df;border-radius:12px;overflow:hidden;margin-top:16px}
+.rdline-table table{table-layout:auto}
+.rdline-table th{font-size:11px;background:#faf9f7}
+.rdline-table td{font-size:12px;white-space:normal;vertical-align:top;line-height:1.5}
+.status-pill{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.status-standard{background:#eaf3de;color:#3b6d11}
+.status-acceptable{background:#eef3ff;color:#2d4da3}
+.status-negotiate{background:#faeeda;color:#854f0b}
+.status-escalate{background:#fde8e8;color:#a32d2d}
+.stance-cell{font-size:11px;line-height:1.4}
+.stance-hardline{color:#a32d2d}
+.stance-balanced{color:#2d4da3}
+.stance-pragmatic{color:#3b6d11}
+.trade-tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600;margin-left:4px}
+.trade-hold{background:#fde8e8;color:#a32d2d}
+.trade-trade{background:#faeeda;color:#854f0b}
+.trade-concede{background:#eaf3de;color:#3b6d11}
+.analyzing-state{text-align:center;padding:48px 20px;color:#888}
+.analyzing-state .spin{width:28px;height:28px;border:2px solid #e0ddd6;border-top-color:#1a1a1a;border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* SETTINGS */
+.settings-section{background:#fff;border:0.5px solid #e8e5df;border-radius:12px;padding:20px;margin-bottom:16px}
+.settings-section h3{font-size:13px;font-weight:600;margin-bottom:4px}
+.settings-section p{font-size:12px;color:#888;margin-bottom:14px;line-height:1.5}
+.settings-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.settings-row input{flex:1;padding:7px 10px;font-size:12px;border:0.5px solid #d8d5cf;border-radius:7px;outline:none;background:#faf9f7}
+.settings-row input:focus{border-color:#999;background:#fff}
+.item-list{margin-top:8px}
+.item-row{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#f5f4f1;border-radius:7px;margin-bottom:6px;font-size:12px}
+.item-row .item-name{flex:1;font-weight:500}
+.item-row .item-sub{color:#888;font-size:11px}
+.item-del{background:none;border:none;cursor:pointer;color:#bbb;font-size:16px;line-height:1;padding:0 4px}
+.item-del:hover{color:#a32d2d}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:12px;width:480px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.15)}
+.modal-header{padding:16px 20px;border-bottom:0.5px solid #e8e5df;display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:14px;font-weight:600}
+.modal-body{padding:20px}
+.modal-footer{padding:14px 20px;border-top:0.5px solid #e8e5df;display:flex;gap:8px;justify-content:flex-end}
+.modal-field{margin-bottom:14px}
+.modal-field label{font-size:12px;color:#666;display:block;margin-bottom:5px;font-weight:500}
+.modal-field input,.modal-field textarea,.modal-field select{width:100%;padding:8px 10px;font-size:12px;border:0.5px solid #d8d5cf;border-radius:7px;outline:none;font-family:inherit;background:#faf9f7}
+.modal-field input:focus,.modal-field textarea:focus,.modal-field select:focus{border-color:#999;background:#fff}
+.modal-field textarea{min-height:70px;resize:vertical}
+.checkbox-list{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.checkbox-item{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;padding:6px 8px;border-radius:6px;border:0.5px solid #e8e5df}
+.checkbox-item:hover{background:#f5f4f1}
+.checkbox-item input{cursor:pointer;width:14px;height:14px}
+.webhook-result{font-size:12px;padding:8px 12px;border-radius:7px;margin-top:8px;display:none}
+.webhook-result.ok{background:#eaf3de;color:#3b6d11;display:block}
+.webhook-result.err{background:#fde8e8;color:#a32d2d;display:block}
+.review-status-row{padding:12px 20px;border-bottom:0.5px solid #e8e5df;display:flex;align-items:center;gap:10px}
+.rs-label{font-size:11px;color:#888}
+</style>
+</head>
+<body>
+
+
+<div id="appScreen">
+<div class="app">
+  <div class="sidebar">
+    <div class="sidebar-logo"><span>ContractIQ</span><small>IR Legal CLM</small></div>
+    <div style="height:12px"></div>
+    <button class="nav-item active" id="nav-repository" onclick="switchView('repository',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2"/><line x1="5" y1="5" x2="11" y2="5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="8" y2="11"/></svg>Repository</button>
+    <button class="nav-item" id="nav-clauses" onclick="switchView('clauses',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="4"/><line x1="9.5" y1="9.5" x2="14" y2="14"/></svg>Clause Search</button>
+    <button class="nav-item" id="nav-redline" onclick="switchView('redline',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13l2-2 8-8-2-2-8 8-2 2 2 2z"/><line x1="9" y1="3" x2="13" y2="7"/></svg>Redline Review</button>
+    <button class="nav-item" id="nav-cube" onclick="switchView('cube',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="14" height="10" rx="1.5"/><line x1="1" y1="7" x2="15" y2="7"/><line x1="1" y1="10" x2="15" y2="10"/><line x1="5" y1="4" x2="5" y2="14"/></svg>Customer Cube</button>
+    <button class="nav-item" id="nav-drafts" onclick="switchView('drafts',this);loadDraftsList()">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h7l3 3v9a1 1 0 01-1 1H3a1 1 0 01-1-1V3a1 1 0 011-1z"/><polyline points="10 2 10 5 13 5"/><line x1="5" y1="8" x2="11" y2="8"/><line x1="5" y1="11" x2="9" y2="11"/></svg>Working Drafts</button>
+    <div class="nav-section">Manage</div>
+    <button class="nav-item" id="nav-upload" onclick="switchView('upload',document.getElementById('nav-upload'))">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 10V3M5 6l3-3 3 3M3 12h10"/></svg>Upload Contracts</button>
+    <button class="nav-item" id="nav-settings" onclick="switchView('settings',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"/></svg>Settings</button>
+    <div style="flex:1"></div>
+    <div class="sidebar-footer"><span id="sidebarCount">0 contracts</span></div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="search-wrap">
+        <svg class="s-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6.5" cy="6.5" r="4.5"/><line x1="10.5" y1="10.5" x2="14" y2="14"/></svg>
+        <input type="text" id="globalSearch" placeholder="Search contracts, customers, clauses..." oninput="onSearch()">
+      </div>
+      <button class="btn btn-primary" onclick="switchView('upload',document.getElementById('nav-upload'))">+ Upload</button>
+    </div>
+    <div class="content">
+
+      <!-- REPOSITORY -->
+      <div id="view-repository" class="view active">
+        <div class="stats-row" id="statsRow"></div>
+        <div class="section-header">
+          <span class="section-title">All Contracts</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="reviewFilter" onchange="renderTable()" style="font-size:12px;padding:5px 8px;border-radius:8px;border:0.5px solid #d8d5cf;background:#fff;color:#1a1a1a"><option value="">All revision statuses</option><option>Not Submitted</option><option>Pending Review</option><option>Approved</option><option>Escalated</option></select>
+            <select id="statusFilter" onchange="renderTable()" style="font-size:12px;padding:5px 8px;border-radius:8px;border:0.5px solid #d8d5cf;background:#fff;color:#1a1a1a"><option value="">All statuses</option><option>Active</option><option>Expiring Soon</option><option>Expired</option></select>
+            <button class="btn btn-danger" onclick="deleteSelected()" id="deleteSelectedBtn" style="display:none;font-size:12px;padding:5px 10px">Delete Selected</button>
+            <button class="btn btn-danger" onclick="confirmClearAll()" id="clearAllBtn" style="display:none;font-size:12px;padding:5px 10px">Clear All</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th style="width:2%"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)" title="Select all"></th>
+              <th style="width:14%" onclick="sortTable('customer')">Customer <span class="sa">▲</span></th>
+              <th style="width:8%" onclick="sortTable('status')">Status <span class="sa">▲</span></th>
+              <th style="width:9%" onclick="sortTable('effective')">Effective <span class="sa">▲</span></th>
+              <th style="width:6%" onclick="sortTable('riskScore')">Risk <span class="sa">▲</span></th>
+              <th style="width:10%" onclick="sortTable('cpType')">Counterparty Type <span class="sa">▲</span></th>
+              <th style="width:10%" onclick="sortTable('contractType')">Contract Type <span class="sa">▲</span></th>
+              <th style="width:10%" onclick="sortTable('strategicImportance')">Strategic Importance <span class="sa">▲</span></th>
+              <th style="width:10%" onclick="sortTable('reviewStatus')">Revision Status <span class="sa">▲</span></th>
+              <th style="width:11%">Actions</th>
+            </tr></thead>
+            <tbody id="contractTableBody"><tr><td colspan="10" class="empty-state">Upload contracts to get started</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CLAUSE SEARCH -->
+      <div id="view-clauses" class="view">
+        <div class="section-header"><span class="section-title">Clause Search</span></div>
+        <div class="clause-filter-row" id="clauseChips"></div>
+        <div id="clauseResults"><div class="empty-state">No contracts yet.<p>Upload contracts and AI will extract all clauses automatically.</p></div></div>
+      </div>
+
+      <!-- REDLINE REVIEW -->
+      <div id="view-redline" class="view">
+        <div class="section-header">
+          <span class="section-title">Redline Baseline Review</span>
+        </div>
+
+        <!-- DEAL CONTEXT BAR -->
+        <div class="deal-context-bar">
+          <h3>Deal Context — Configure before running analysis</h3>
+          <div class="deal-context-grid">
+            <div class="dc-field">
+              <label>Counterparty Type</label>
+              <select id="cpType">
+                <option value="direct_client">Direct Client</option>
+                <option value="reseller">Reseller</option>
+                <option value="msp">MSP</option>
+                <option value="supplier">Supplier</option>
+                <option value="agency">Agency</option>
+              </select>
+            </div>
+            <div class="dc-field">
+              <label>Baseline Context</label>
+              <select id="baselineContext" onchange="updateBaselineTag()">
+                <option value="msa_client">MSA (Client Paper)</option>
+                <option value="msa_ir">MSA (IR Paper)</option>
+                <option value="ordering_doc">Ordering Document</option>
+                <option value="amendment">Amendment</option>
+                <option value="supplier_terms">Supplier Terms</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="dc-field">
+              <label>Negotiation Stage</label>
+              <select id="negotiationStage">
+                <option value="first_draft">First Draft — open hard, flag everything</option>
+                <option value="markup_received">Markup Received — focus on what changed</option>
+                <option value="near_final">Near Final — triage only, hard holds + escalations</option>
+              </select>
+            </div>
+            <div class="dc-field">
+              <label>Negotiation Stance</label>
+              <div class="stance-selector">
+                <button class="stance-btn" id="sb-hardline" onclick="setStance('hardline')">Hard Line<span class="stance-label">IR template positions</span></button>
+                <button class="stance-btn sel-balanced" id="sb-balanced" onclick="setStance('balanced')">Balanced<span class="stance-label">Practical / realistic</span></button>
+                <button class="stance-btn" id="sb-pragmatic" onclick="setStance('pragmatic')">Pragmatic<span class="stance-label">Minimum protections</span></button>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+            <div class="dc-field" style="flex:1;min-width:200px">
+              <label>IR is the Customer (Supplier Agreement)</label>
+              <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;font-weight:400;cursor:pointer">
+                <input type="checkbox" id="irIsCustomer" style="width:14px;height:14px"> Flip analysis — evaluate IR's protections as buyer, not seller
+              </label>
+            </div>
+            <div class="dc-field" style="flex:1;min-width:200px">
+              <label>Already Agreed — Do Not Flag</label>
+              <input type="text" id="alreadyAgreed" placeholder="e.g. California governing law, 12-month LOL cap" style="margin-top:6px">
+            </div>
+            <div class="dc-field" style="flex:2;min-width:260px">
+              <label>Priority Issues for This Review</label>
+              <input type="text" id="dealNotes" placeholder="e.g. Focus on data rights and IP — client pushing on indemnification" style="margin-top:6px">
+            </div>
+          </div>
+        </div>
+
+        <div class="redline-select-row">
+          <select id="redlineContractSelect"><option value="">— Select a contract to analyze —</option></select>
+          <button class="btn btn-primary" onclick="runRedline()">Run Analysis</button>
+        </div>
+        <div id="redlineOutput"><div class="empty-state" style="background:#fff;border:0.5px solid #e8e5df;border-radius:12px;padding:48px">Configure deal context above, select a contract, and run the analysis.<p>AI will flag deviations, rate risk, and suggest opening positions calibrated to your stance.</p></div></div>
+      </div>
+
+      <!-- CUSTOMER CUBE -->
+      <div id="view-cube" class="view">
+        <div class="section-header"><span class="section-title">Customer Cube</span><button class="btn" onclick="exportCube()">Export CSV</button></div>
+        <div class="cube-wrap">
+          <table>
+            <thead><tr><th>Customer</th><th>ARR</th><th>Effective</th><th>Renewal</th><th>Auto-Renew</th><th>Notice Period</th><th>LOL Cap</th><th>Governing Law</th><th>Assignment</th><th>Status</th></tr></thead>
+            <tbody id="cubeTableBody"><tr><td colspan="10" class="empty-state">No contracts loaded yet</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- UPLOAD -->
+      <div id="view-upload" class="view">
+        <div class="section-header"><span class="section-title">Upload Contracts</span></div>
+        <div style="background:#eaf3de;border:0.5px solid #b8d89a;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#3b6d11">API key configured — ready to process contracts.</div>
+        <div class="upload-modes">
+          <label class="upload-card" for="folderInput">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+            <h4>Upload Folder</h4><p>Select a folder — all PDFs inside will be queued</p>
+            <input type="file" id="folderInput" webkitdirectory multiple accept=".pdf,.docx" onchange="handleFolderInput(this.files)">
+          </label>
+          <label class="upload-card" for="fileInput">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <h4>Upload Files</h4><p>Select individual PDF or Word files</p>
+            <input type="file" id="fileInput" multiple accept=".pdf,.docx" onchange="handleFiles(Array.from(this.files),'')">
+          </label>
+          <div class="upload-card" style="cursor:default">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0018 9h-1.26A8 8 0 103 16.29"/></svg>
+            <h4>Drag &amp; Drop</h4><p>Drag folders or files anywhere on this page</p>
+          </div>
+        </div>
+        <div class="batch-header" id="batchHeader">
+          <div class="batch-title"><span id="batchLabel">Processing…</span><span style="font-size:12px;cursor:pointer;color:#888" onclick="cancelBatch()">Cancel remaining</span></div>
+          <div class="batch-bar"><div class="batch-fill" id="batchFill" style="width:0%"></div></div>
+          <div class="batch-stats"><span id="batchDone">0 done</span><span id="batchFailed">0 failed</span><span id="batchRemaining">0 remaining</span></div>
+        </div>
+        <div class="queue-scroll" id="uploadQueue"></div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div id="view-settings" class="view">
+        <div class="section-header"><span class="section-title">Settings</span></div>
+        <div class="settings-section">
+          <h3>Teams Channels (via Power Automate)</h3>
+          <p>Paste your Power Automate HTTP trigger URL from your ContractIQ Teams Relay flow.</p>
+          <div class="settings-row">
+            <input type="text" id="whName" placeholder="Channel name (e.g. Legal Reviews)">
+            <input type="text" id="whUrl" placeholder="https://...powerplatform.com/.../invoke...">
+            <button class="btn btn-primary" onclick="addWebhook()" style="padding:7px 12px;font-size:12px">Add</button>
+          </div>
+          <div class="item-list" id="webhookList"></div>
+        </div>
+        <div class="settings-section">
+          <h3>Reviewers</h3>
+          <p>Add team members who can be tagged in review notifications.</p>
+          <div class="settings-row">
+            <input type="text" id="rvName" placeholder="Name">
+            <input type="text" id="rvRole" placeholder="Role (e.g. Legal Counsel)">
+            <input type="email" id="rvEmail" placeholder="Email (optional)">
+            <button class="btn btn-primary" onclick="addReviewer()" style="padding:7px 12px;font-size:12px">Add</button>
+          </div>
+          <div class="item-list" id="reviewerList"></div>
+        </div>
+        <div class="settings-section" style="background:#faf9f7">
+          <h3>Baseline Reference Documents</h3>
+          <p>These documents inform the redline engine. Built-in docs are always active. You can add custom reference docs and remove them as needed.</p>
+          <div style="font-size:12px;line-height:2;margin-bottom:14px">
+            <div>✓ <strong>IR Master Client Agreement</strong> v.2025.1 — hard holds, tradeables, FIS deal learnings</div>
+            <div>✓ <strong>IR Privacy Policy</strong> — Sept 26, 2025 (PHI/HIPAA, GDPR, SCCs, breach notification)</div>
+            <div>✓ <strong>IR Order Form Template</strong> — T&amp;C 2025, payment schedule, excess use policy</div>
+            <div>✓ <strong>FIS MVA Deal Learnings</strong> — IR concessions vs holds from the Jan 2024 signed agreement</div>
+          </div>
+          <p style="margin-bottom:8px;font-weight:500;color:#1a1a1a">Uploaded Reference Contracts</p>
+          <div class="item-list" id="baselineDocList"></div>
+          <div class="settings-row" style="margin-top:10px">
+            <input type="text" id="bdocName" placeholder="Reference name (e.g. Momentum TOS — Supplier SaaS)">
+            <input type="text" id="bdocDesc" placeholder="Brief description / what it represents">
+            <button class="btn btn-primary" onclick="addBaselineDoc()" style="padding:7px 12px;font-size:12px">Add</button>
+          </div>
+        </div>
+        <div class="settings-section" style="background:#faf9f7">
+          <h3>API Key</h3>
+          <p>Your Anthropic API key is stored in your browser's localStorage. To update or clear it, click below.</p>
+          <button class="btn btn-danger" onclick="resetApiKey()" style="font-size:12px">Clear saved API key</button>
+        </div>
+        <div class="settings-section" style="background:#faf9f7">
+          <h3>Teams Webhook — CORS Note</h3>
+          <p>Teams webhooks may be blocked by browser CORS policy. If calls fail, use <strong>Copy Payload</strong> and trigger via Power Automate (HTTP trigger → Post Adaptive Card to Teams).</p>
+        </div>
+      </div>
+
+      <!-- WORKING DRAFTS -->
+      <div id="view-drafts" class="view">
+        <div class="section-header">
+          <span class="section-title">Working Drafts</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span id="serverStatus" style="font-size:11px;padding:3px 8px;border-radius:12px;background:#faeeda;color:#854f0b">● Server not detected</span>
+            <button class="btn" onclick="checkServer()" style="font-size:11px;padding:4px 8px">Check</button>
+          </div>
+        </div>
+        <div id="serverWarning" style="background:#fef3cd;border:0.5px solid #f0c040;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:12px;line-height:1.6">
+          <strong>Local server required.</strong> To generate tracked-changes Word docs, run this one command in a terminal and leave it open:<br>
+          <code style="display:inline-block;margin-top:6px;background:#1a1a1a;color:#e8e5df;padding:6px 12px;border-radius:6px;font-size:12px">python contractiq_server.py</code><br>
+          <span style="color:#888;margin-top:4px;display:block">Keep <code>contractiq_server.py</code> in the same folder as this HTML file. Requires Python 3 (already on your machine).</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th style="width:50%">File Name</th>
+              <th style="width:20%">Modified</th>
+              <th style="width:15%">Size</th>
+              <th style="width:15%">Actions</th>
+            </tr></thead>
+            <tbody id="draftsTableBody"><tr><td colspan="4" class="empty-state">No working drafts yet — run a redline analysis and click "Generate Redline Doc"</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="drop-overlay" id="dropOverlay">
+  <div class="drop-box"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="margin:0 auto 12px;display:block;color:#bbb"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg><h3>Drop your folder or files here</h3><p>PDF and Word contracts will be queued for AI extraction</p></div>
+</div>
+
+<div class="panel-overlay" id="panelOverlay" onclick="maybeClosePanel(event)"></div>
+<div class="panel" id="detailPanel" style="display:none">
+  <div class="panel-header"><h2 id="panelTitle">Contract Detail</h2><button class="close-btn" onclick="closePanel()">×</button></div>
+  <div class="panel-actions" id="panelActions"></div>
+  <div class="review-status-row" id="reviewStatusRow"></div>
+  <div id="panelContent"></div>
+</div>
+
+<!-- REQUEST REVIEW MODAL -->
+<div class="modal-overlay" id="reviewModal">
+  <div class="modal">
+    <div class="modal-header"><h3>Request Contract Review</h3><button class="close-btn" onclick="closeReviewModal()">×</button></div>
+    <div class="modal-body">
+      <div id="reviewModalContractInfo" style="background:#f5f4f1;border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:12px;line-height:1.6"></div>
+      <div class="modal-field"><label>Notify Teams channel(s)</label><div class="checkbox-list" id="channelCheckboxes"></div></div>
+      <div class="modal-field"><label>Tag reviewer(s)</label><div class="checkbox-list" id="reviewerCheckboxes"></div></div>
+      <div class="modal-field"><label>Message / context</label><textarea id="reviewNote" placeholder="Add any context, urgency, or specific clauses to focus on…"></textarea></div>
+      <div class="webhook-result" id="webhookResult"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeReviewModal()">Cancel</button>
+      <button id="copyPayloadBtn" class="btn btn-blue" style="display:none" onclick="copyWebhookPayload()">Copy Payload</button>
+      <button class="btn btn-primary" onclick="sendReviewRequest()">Send to Teams</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── YOUR API KEY — stored in localStorage so it persists across updates ──
+function getApiKey(){
+  let k = localStorage.getItem('ciq_api_key');
+  if(!k){
+    k = prompt('Enter your Anthropic API key (sk-ant-...)\nThis will be saved locally and never sent anywhere except Anthropic.');
+    if(k && k.trim().startsWith('sk-ant-')){
+      localStorage.setItem('ciq_api_key', k.trim());
+      k = k.trim();
+    } else if(k) {
+      alert('Key format looks off — should start with sk-ant-. Try again on next action.');
+      return '';
+    }
+  }
+  return k || '';
+}
+function resetApiKey(){localStorage.removeItem('ciq_api_key');showToast('API key cleared — you will be prompted on next action');}
+// ─────────────────────────────────────────────────────────────────────────
+
+const CLAUSES=['Assignment','Notice','Indemnification','Auto-Renewal','Termination for Convenience','IP Ownership','Confidentiality','Limitation of Liability'];
+const REVIEW_STATUSES=['Not Submitted','Pending Review','Approved','Escalated'];
+let contracts=[],selectedClause=CLAUSES[0],batchCancelled=false;
+let batchTotal=0,batchDoneCount=0,batchFailCount=0,sortCol='',sortDir=1;
+let webhookChannels=[],reviewers=[],currentPanelId=null,pendingPayload=null;
+let negotiationStance='balanced';
+let baselineDocs=[
+  {id:'bd_momentum_tos', name:'Momentum Labs TOS', desc:'Supplier / SaaS vendor agreement — IR is the customer. Reference for: data rights, AI use restrictions, SOC2, DPA/SCCs, LOL structure, indemnification by vendor.', builtin:true},
+  {id:'bd_wwt_addendum', name:'WWT Software Addendum', desc:'Reseller addendum — amendment to existing reseller agreement. Reference for: addendum structure, software exhibit incorporation, precedence clauses.', builtin:true},
+  {id:'bd_scotia_schedule', name:'Scotiabank Schedule A-7', desc:"Client schedule / ordering document — customer's own form referencing master agreement. Reference for: schedule structure, license fees, payment schedules, system specs.", builtin:true},
+  {id:'bd_momentum_order', name:'Momentum Order Form', desc:'Supplier order form / SaaS order — IR as buyer. Reference for: SaaS pricing structure, order form terms, subscription commitments, auto-renewal language.', builtin:true}
+];
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded',()=>{loadSettings();refreshAll();});
+
+// ── STANCE ──
+function setStance(s){
+  negotiationStance=s;
+  ['hardline','balanced','pragmatic'].forEach(x=>{
+    const b=document.getElementById('sb-'+x);
+    b.className='stance-btn'+(x===s?' sel-'+x:'');
+  });
+}
+
+// ── SETTINGS ──
+function loadSettings(){
+  try{webhookChannels=JSON.parse(localStorage.getItem('ciq_wh')||'[]')}catch{webhookChannels=[]}
+  try{reviewers=JSON.parse(localStorage.getItem('ciq_rv')||'[]')}catch{reviewers=[]}
+  try{contracts=JSON.parse(localStorage.getItem('ciq_contracts')||'[]')}catch{contracts=[]}
+  try{const saved=JSON.parse(localStorage.getItem('ciq_bdocs')||'null');if(saved)baselineDocs=saved}catch{}
+  renderWebhookList();renderReviewerList();renderBaselineDocList();populateBaselineDropdown();
+}
+function saveSettings(){localStorage.setItem('ciq_wh',JSON.stringify(webhookChannels));localStorage.setItem('ciq_rv',JSON.stringify(reviewers));localStorage.setItem('ciq_bdocs',JSON.stringify(baselineDocs))}
+function addBaselineDoc(){
+  const n=document.getElementById('bdocName').value.trim(),d=document.getElementById('bdocDesc').value.trim();
+  if(!n)return showToast('Enter a reference name');
+  baselineDocs.push({id:'bd_'+Date.now(),name:n,desc:d||'',builtin:false});
+  saveSettings();renderBaselineDocList();populateBaselineDropdown();
+  document.getElementById('bdocName').value='';document.getElementById('bdocDesc').value='';
+  showToast('Reference doc added');
+}
+function removeBaselineDoc(id){
+  const doc=baselineDocs.find(d=>d.id===id);
+  if(doc?.builtin)return showToast('Built-in reference docs cannot be removed');
+  baselineDocs=baselineDocs.filter(d=>d.id!==id);
+  saveSettings();renderBaselineDocList();populateBaselineDropdown();
+}
+function renderBaselineDocList(){
+  const el=document.getElementById('baselineDocList');if(!el)return;
+  el.innerHTML=baselineDocs.map(d=>`<div class="item-row">
+    <span class="item-name">${d.name}${d.builtin?'<span style="font-size:10px;color:#aaa;margin-left:6px">built-in</span>':''}</span>
+    <span class="item-sub" style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.desc}</span>
+    ${d.builtin?'<span style="width:20px"></span>':`<button class="item-del" onclick="removeBaselineDoc('${d.id}')">×</button>`}
+  </div>`).join('');
+}
+function populateBaselineDropdown(){/* static dropdown — no dynamic population needed */}
+function updateBaselineTag(){
+  const sel=document.getElementById('baselineContext');
+  const el=document.getElementById('baselineTagLine');if(!el||!sel)return;
+  el.textContent='Context: '+sel.selectedOptions[0]?.text;
+}
+function getSelectedBaselineContext(){return'';/* now handled inline in getRedlineContext */}
+function saveContracts(){
+  // Strip fileData (raw bytes) before saving to localStorage — too large
+  const slim=contracts.map(c=>{const {fileData,...rest}=c;return rest;});
+  try{localStorage.setItem('ciq_contracts',JSON.stringify(slim))}catch(e){showToast('Storage full — try removing old contracts')}
+}
+function addWebhook(){const n=document.getElementById('whName').value.trim(),u=document.getElementById('whUrl').value.trim();if(!n||!u)return showToast('Enter both a name and URL');webhookChannels.push({id:Date.now(),name:n,url:u});saveSettings();renderWebhookList();document.getElementById('whName').value='';document.getElementById('whUrl').value='';showToast('Channel added')}
+function removeWebhook(id){webhookChannels=webhookChannels.filter(x=>x.id!==id);saveSettings();renderWebhookList()}
+function renderWebhookList(){document.getElementById('webhookList').innerHTML=webhookChannels.length?webhookChannels.map(w=>`<div class="item-row"><span class="item-name">${w.name}</span><span class="item-sub" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${w.url}</span><button class="item-del" onclick="removeWebhook(${w.id})">×</button></div>`).join(''):'<div style="font-size:12px;color:#bbb;padding:4px 0">No channels added yet</div>'}
+function addReviewer(){const n=document.getElementById('rvName').value.trim(),r=document.getElementById('rvRole').value.trim(),e=document.getElementById('rvEmail').value.trim();if(!n)return showToast('Enter a name');reviewers.push({id:Date.now(),name:n,role:r,email:e});saveSettings();renderReviewerList();document.getElementById('rvName').value='';document.getElementById('rvRole').value='';document.getElementById('rvEmail').value='';showToast('Reviewer added')}
+function removeReviewer(id){reviewers=reviewers.filter(x=>x.id!==id);saveSettings();renderReviewerList()}
+function renderReviewerList(){document.getElementById('reviewerList').innerHTML=reviewers.length?reviewers.map(r=>`<div class="item-row"><span class="item-name">${r.name}</span><span class="item-sub">${r.role}${r.email?' · '+r.email:''}</span><button class="item-del" onclick="removeReviewer(${r.id})">×</button></div>`).join(''):'<div style="font-size:12px;color:#bbb;padding:4px 0">No reviewers added yet</div>'}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+function updateApiStatus(){/* no-op */}
+
+// ── IR MCA BASELINE ──
+const IR_BASELINE=`IR Master Client Agreement v.2025.1 + Privacy Policy (Sept 26, 2025) + FIS MVA Deal Learnings
+
+HARD HOLDS — IR never moved on these in the FIS deal and these are non-negotiable:
+H1. IP OWNERSHIP: IR retains ALL IP in Software, Services, Deliverables. No work-for-hire of any kind. Custom development owned by IR; client gets a license only. FIS tried hard to get work-for-hire — IR held firm.
+H2. LOL CAP STRUCTURE: IR's aggregate liability = fees paid in 12 months prior to claim. No consequential, incidental, special, indirect, or punitive damages. FIS tried to add unlimited carve-outs for breach of confidentiality and applicable laws — IR refused unlimited liability on those (final deal limits unlimited to death/personal injury/property damage and the specific IP/negligence indemnities only).
+H3. FEE NON-CANCELLABILITY: Orders are non-cancellable. For fixed-term Engagement Documents, termination for convenience is only permitted after the fixed term expires. FIS got termination for convenience generally but IR protected fixed-term commitments.
+H4. IR DATA RIGHTS: IR retains and owns Anonymized Data derived from client data. Client cannot restrict this.
+H5. PUBLICITY: IR may list client name and logo in marketing without additional consent. Client cannot prohibit this.
+
+TRADEABLE — IR conceded or significantly modified these in the FIS deal:
+T1. PAYMENT TERMS: IR standard is 30 days. FIS got 60 days from invoice receipt. For large enterprise financial services, 45-60 days is acceptable. For mid-market/standard, push for 30-45 days.
+T2. SOURCE CODE ESCROW: IR agreed to escrow with a mutually acceptable agent within 30 days of Effective Date. This is concedable for strategic large accounts.
+T3. SOC2 REPORTING: IR agreed to provide annual Type II SOC2 report and transmit electronically on written request. Acceptable for enterprise clients.
+T4. FINANCIAL STATEMENTS: IR agreed to provide annual audited financials (FIS §20). Acceptable for large strategic accounts; resist for standard deals.
+T5. TRANSITION ASSISTANCE: IR agreed to provide transition/deconversion services but at mutually agreed scope and pricing. Do not agree to provide at no charge.
+T6. DATA RESIDENCY: IR standard prohibits processing outside US without consent. FIS got a carve-out: "Except when required under the applicable Engagement Document" allowing global processing. Acceptable — add engagement document carve-out rather than blanket permission.
+T7. WARRANTY PERIOD: IR standard is 30 days for software. FIS negotiated 90 days. 60-90 days is acceptable for large accounts.
+T8. BACKGROUND CHECKS: IR agreed to remove 8-panel drug test requirement from FIS deal. Criminal history narrowed to 7 years (from 10) for last-7-years residency check. Scope can be modified for non-US deployments.
+T9. UNLIMITED LIABILITY CARVE-OUTS: FIS template had broader carve-outs (death, injury, property, indemnification obligations §8.2, §11.1, §11.2, §11.5). Final IR deal narrowed to §11.1 (IP indemnity) and §11.2 (negligence/willful misconduct). Removed §11.5. This is the acceptable IR position.
+T10. ASSIGNMENT/DATA FACTORING: IR agreed FIS can partially assign for divestitures. IR retained right to factor/assign payment receivables freely.
+
+ACCEPT-IF-PUSHED (for strategic deals): 
+A1. PROVIDER TERMINATION LOCKOUT: IR accepted a 3-year lockout on its own termination for convenience right (FIS deal). Acceptable for very large strategic accounts only.
+A2. AUDIT RIGHTS EXTENDED: IR accepted broad FIS regulator/client audit rights. Standard for regulated financial services clients.
+A3. PRICE FREEZE: IR accepted no price increases except as set in Engagement Document during term. Acceptable when CPI escalator is preserved in order form.
+
+GOVERNING LAW:
+Americas → Colorado/Denver (IR Inc.). UK/Ireland → England & Wales. EU → Germany. Asia/Africa → Singapore. Australia → NSW. Do not accept client's home state without escalation. For government procurement (DTA/AusTender) → NSW/Australia acceptable, follow head agreement terms.
+
+DATA & PRIVACY:
+- PHI without BAA: always escalate
+- EU data transfer without SCCs: always flag
+- Sub-30-hour breach notification: escalate
+- Client data residency pin to single country: negotiate (engagement doc carve-out acceptable)`;
+
+// ── EXTRACTION PROMPT ──
+// ── EXTRACTION — two parallel calls for speed ──
+const CLASSIFICATION_GUIDE=`
+CONTRACT TYPE CLASSIFICATION RULES (pick one):
+- "MSA": Master Services Agreement, Master License Agreement, Terms of Service, Software License Agreement between IR and a direct customer. Full standalone agreement with all legal provisions. Examples: Momentum Terms of Service, Boeing MSA.
+- "Order Letter": IR's standard order form / order letter used for direct client ordering. Typically 1-2 pages referencing an MSA.
+- "Client Schedule": Customer's own ordering document or schedule that is NOT IR's standard order letter. References an existing master agreement. Examples: Scotiabank Schedule A-7, any "Schedule" or "Addendum" used as an order by the customer.
+- "SOW": Statement of Work describing professional services, project scope, deliverables, timelines.
+- "NDA": Standalone non-disclosure or confidentiality agreement.
+- "Addendum": Amendment, addendum, or supplement that modifies an existing agreement. Examples: WWT Software Addendum, any document titled "Addendum" or "Amendment".
+- "PSA": Professional Services Agreement or Consulting Agreement.
+- "Other": Anything that doesn't fit above.
+
+COUNTERPARTY TYPE RULES (pick one):
+- "Direct Client": Customer buying IR software/services directly. IR is the seller/licensor.
+- "Reseller": Reseller, distributor, or channel partner who resells IR products. Examples: WWT (World Wide Technology).
+- "MSP": Managed Service Provider integrating IR into their managed services.
+- "Supplier": Vendor or supplier selling products/services TO IR. IR is the customer/buyer. Examples: Momentum Labs (selling to IR).
+- "Agency": Marketing, PR, or other agency providing services to IR.
+
+STRATEGIC IMPORTANCE RULES (pick one):
+- "Strategic": ARR > $500k OR named key reference customer OR Fortune 500 / major financial institution.
+- "Significant": ARR $100k-$500k OR mid-market enterprise.
+- "Standard": ARR < $100k OR startup/SMB.
+`;
+
+function buildMetaPrompt(text){
+  return `You are a legal contract analyst for Integrated Research (IR). Extract fields from this contract and return ONLY a valid JSON object — no markdown, no backticks, no explanation.
+
+${CLASSIFICATION_GUIDE}
+
+Fields to extract:
+- customer: name of the OTHER party (NOT Integrated Research, IR, or IR Inc.)
+- arr: annual contract value as a plain number (0 if not found)
+- effective: effective date in YYYY-MM-DD format (empty string if not found)
+- renewal: expiration/renewal date in YYYY-MM-DD format (empty string if not found)
+- govLaw: governing law state or jurisdiction
+- venue: city/state for dispute resolution
+- lolCap: one-sentence description of the liability cap
+- autoRenew: "Yes — X-day opt-out" or "No" or "Not specified"
+- noticePeriod: e.g. "30 days written" or "Not specified"
+- status: "Active", "Expiring Soon", or "Expired" (based on dates; if no dates, use "Active")
+- flags: array of 0-3 short strings describing high-risk issues
+- contractType: one of "MSA", "Order Letter", "Client Schedule", "SOW", "NDA", "Addendum", "PSA", "Other"
+- cpType: one of "Direct Client", "Reseller", "MSP", "Supplier", "Agency"
+- strategicImportance: one of "Strategic", "Significant", "Standard"
+
+CONTRACT TEXT:
+${text.substring(0,12000)}`;
+}
+
+function buildClausesPrompt(text){
+  return `You are a legal contract analyst. Extract the following 8 clauses from this contract and return ONLY a valid JSON object — no markdown, no backticks, no explanation.
+
+For each clause provide a "summary" (2-3 sentences) and "full" (key verbatim language or close reconstruction).
+
+Clauses to extract: Assignment, Notice, Indemnification, Auto-Renewal, Termination for Convenience, IP Ownership, Confidentiality, Limitation of Liability.
+
+Return as: {"Assignment":{"summary":"...","full":"..."},"Notice":{"summary":"...","full":"..."},...}
+
+CONTRACT TEXT:
+${text.substring(0,18000)}`;
+}
+
+function buildMetaPromptPdf(){
+  return `You are a legal contract analyst for Integrated Research (IR). Extract fields from this contract and return ONLY a valid JSON object — no markdown, no backticks, no explanation.
+
+${CLASSIFICATION_GUIDE}
+
+Fields to extract:
+- customer: name of the OTHER party (NOT Integrated Research, IR, or IR Inc.)
+- arr: annual contract value as a plain number (0 if not found)
+- effective: effective date in YYYY-MM-DD format (empty string if not found)
+- renewal: expiration/renewal date in YYYY-MM-DD format (empty string if not found)
+- govLaw: governing law state or jurisdiction
+- venue: city/state for dispute resolution
+- lolCap: one-sentence description of the liability cap
+- autoRenew: "Yes — X-day opt-out" or "No" or "Not specified"
+- noticePeriod: e.g. "30 days written" or "Not specified"
+- status: "Active", "Expiring Soon", or "Expired"
+- flags: array of 0-3 short strings describing high-risk issues
+- contractType: one of "MSA", "Order Letter", "Client Schedule", "SOW", "NDA", "Addendum", "PSA", "Other"
+- cpType: one of "Direct Client", "Reseller", "MSP", "Supplier", "Agency"
+- strategicImportance: one of "Strategic", "Significant", "Standard"
+
+Extract from the PDF above.`;
+}
+
+function buildClausesPromptPdf(){
+  return `You are a legal contract analyst. Extract the following 8 clauses from this contract and return ONLY a valid JSON object — no markdown, no backticks, no explanation.
+
+For each clause provide a "summary" (2-3 sentences) and "full" (key verbatim language or close reconstruction).
+
+Clauses to extract: Assignment, Notice, Indemnification, Auto-Renewal, Termination for Convenience, IP Ownership, Confidentiality, Limitation of Liability.
+
+Return as: {"Assignment":{"summary":"...","full":"..."},"Notice":{"summary":"...","full":"..."},...}
+
+Extract from the PDF above.`;
+}
+
+const SYS_EXTRACT='You are a legal contract analyst. Return only valid JSON, no markdown, no backticks.';
+
+async function safeCallClaude(messages, systemMsg=''){
+  const k=getApiKey();if(!k)throw new Error('No API key');
+  const body={model:'claude-sonnet-4-5',max_tokens:4000,messages};if(systemMsg)body.system=systemMsg;
+  const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
+  if(!resp.ok){const e=await resp.json().catch(()=>({}));throw new Error(e.error?.message||`API error ${resp.status}`)}
+  const data=await resp.json();
+  let raw=data.content.find(b=>b.type==='text')?.text||'{}';
+  raw=raw.replace(/`{3}\s*json\s*|`{3}/gi,'').trim();
+  const start=raw.indexOf('{'),end=raw.lastIndexOf('}');
+  if(start>=0&&end>start)raw=raw.substring(start,end+1);
+  try{
+    return JSON.parse(raw);
+  }catch(e){
+    console.error('JSON PARSE FAILED:', raw.substring(0,200));
+    return {};
+  }
+}
+
+async function callClaudeExtract(content){
+  let metaMessages, clauseMessages;
+  if(content&&content.isPdf){
+    metaMessages=[{role:'user',content:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:content.data}},{type:'text',text:buildMetaPromptPdf()+'\n\nExtract from the PDF above.'}]}];
+    clauseMessages=[{role:'user',content:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:content.data}},{type:'text',text:buildClausesPromptPdf()+'\n\nExtract from the PDF above.'}]}];
+  } else {
+    const text=typeof content==='string'?content:'';
+    metaMessages=[{role:'user',content:buildMetaPrompt(text)}];
+    clauseMessages=[{role:'user',content:buildClausesPrompt(text)}];
+  }
+  const [meta,clauses]=await Promise.all([
+    safeCallClaude(metaMessages,SYS_EXTRACT),
+    safeCallClaude(clauseMessages,SYS_EXTRACT).catch(()=>({}))
+  ]);
+  return {...meta, clauses: clauses||{}};
+}
+
+// ── REDLINE PROMPT ──
+function getRedlineContext(){
+  const cpType=document.getElementById('cpType').value;
+  const commercialType=document.getElementById('commercialType')?.value||'';
+  const dealSize=document.getElementById('dealSize')?.value||'standard';
+  const stance=negotiationStance;
+  const notes=document.getElementById('dealNotes').value.trim();
+  const irIsCustomer=document.getElementById('irIsCustomer')?.checked||false;
+  const alreadyAgreed=document.getElementById('alreadyAgreed')?.value.trim()||'';
+  const stage=document.getElementById('negotiationStage')?.value||'first_draft';
+  const baselineVal=document.getElementById('baselineContext')?.value||'msa_ir';
+  const baselineLabels={msa_client:'MSA (Client Paper) — client drafted, expect aggressive positions',msa_ir:'MSA (IR Paper) — IR template, flag deviations from IR standard',ordering_doc:'Ordering Document — short-form order referencing master agreement, watch for conflicting terms',amendment:'Amendment — modifies existing agreement, focus on scope of changes and precedence clauses',supplier_terms:'Supplier Terms — IR is the customer/buyer, evaluate IR protections as recipient of services',other:'Other document type'};
+  const baselineCtx=baselineLabels[baselineVal]||baselineVal;
+  const stanceDesc={hardline:'HARD LINE — use IR template positions, flag any deviation.',balanced:'BALANCED — practical positions based on FIS deal learnings.',pragmatic:'PRAGMATIC — minimum protections only. Accept reasonable deviations, escalate only true hard holds and critical risks.'};
+  const stageDesc={first_draft:'FIRST DRAFT — flag all deviations, open on strong positions.',markup_received:'MARKUP RECEIVED — focus analysis on what has changed, triage what is new vs standard.',near_final:'NEAR FINAL — triage only. Escalate only hard holds and critical risks. Skip acceptable variances.'};
+  const cpDesc={direct_client:'Direct client relationship. Standard IR negotiation dynamics apply.',reseller:'Reseller — watch IP ownership, sublicensing rights, territory restrictions, and pass-through obligations.',msp:'MSP — watch data access rights, subprocessor obligations, service level pass-through, and multi-tenant data isolation.',supplier:'Supplier to IR — IR is the customer. Reverse standard positions: IR should be receiving strong SLAs, data rights, and indemnities.',agency:'Agency — watch scope of authority, IP ownership of deliverables, and confidentiality obligations.'};
+  const sizeDesc={strategic:'Strategic — tradeable concessions available.',significant:'Significant — offer T1, T3, T6 only.',standard:'Standard — hold IR standard positions.'};
+  return {cpType,stance,notes,irIsCustomer,alreadyAgreed,stage,baselineCtx,
+    stanceDesc:stanceDesc[stance],stageDesc:stageDesc[stage],cpDesc:cpDesc[cpType]||cpType,sizeDesc:sizeDesc[dealSize]||dealSize,
+    commercialDesc:'',commercialType:''};
+}
+
+function buildRedlinePrompt1(c,ctx){
+  // Call 1: risk score + summary + first 9 clauses
+  const clauseData=CLAUSES.map(cl=>`${cl}: ${c.clauses?.[cl]?.summary||'Not found'}`).join('\n');
+  return `You are a senior legal analyst at IR (Integrated Research). Return ONLY valid JSON, no markdown.
+
+IR HARD HOLDS (never move): IP ownership stays with IR. LOL cap = 12-month fees, no consequential damages. Orders non-cancellable during fixed term. IR owns anonymized data. IR may use client name in marketing.
+IR TRADEABLES (have conceded): Payment terms up to 60 days (FIS). Source code escrow for strategic accounts. SOC2 Type II on request. Annual audited financials for large accounts. Transition assistance at agreed pricing. Data residency engagement-doc carve-out. Warranty up to 90 days. Background check scope flexible. LOL unlimited carve-outs limited to IP indemnity + negligence/willful misconduct only.
+GOVERNING LAW: Americas=Colorado. UK/Ireland=England & Wales. EU=Germany. Asia/Africa=Singapore. Australia=NSW.
+
+DEAL CONTEXT:
+- Counterparty: ${ctx.cpDesc}
+- Stance: ${ctx.stanceDesc}
+- Stage: ${ctx.stageDesc}
+- Baseline context: ${ctx.baselineCtx}
+${ctx.irIsCustomer?"- IR IS THE CUSTOMER: Evaluate IR protections as buyer/recipient, not seller.":""}
+${ctx.alreadyAgreed?"- Already agreed — do not flag: "+ctx.alreadyAgreed:""}
+${ctx.notes?"- Priority issues: "+ctx.notes:""}
+${clauseData}
+
+Return JSON with riskScore (Low/Medium/High/Critical), overallSummary (2-3 sentences), and deviations array for these clauses: Limitation of Liability, Assignment, Governing Law & Venue, Confidentiality, Termination for Convenience, IP Ownership, Indemnification, Payment Terms, Notice Period.
+Each deviation: {"clause","irStandard","contractPosition","status"(Standard/Acceptable Variance/Negotiate/Escalate),"tradeability"(Hard Hold/Tradeable/Accept If Pushed),"concern","stanceRecommendation","suggestedLanguage"}`;
+}
+
+function buildRedlinePrompt2(c,ctx){
+  // Call 2: remaining clauses
+  const clauseData=CLAUSES.map(cl=>`${cl}: ${c.clauses?.[cl]?.summary||'Not found'}`).join('\n');
+  return `You are a senior legal analyst at IR (Integrated Research). Return ONLY valid JSON, no markdown.
+
+IR HARD HOLDS: IP ownership stays with IR. LOL cap = 12-month fees, no consequential damages. IR owns anonymized data.
+IR TRADEABLES: Payment terms up to 60 days. SOC2 on request. Data residency engagement-doc carve-out. LOL unlimited carve-outs = IP indemnity + negligence only.
+GOVERNING LAW: Americas=Colorado. Australia=NSW. EU=Germany. UK=England & Wales.
+
+DEAL CONTEXT:
+- Counterparty: ${ctx.cpDesc}
+- Stance: ${ctx.stanceDesc}
+- Stage: ${ctx.stageDesc}
+- Baseline context: ${ctx.baselineCtx}
+${ctx.irIsCustomer?"- IR IS THE CUSTOMER: Evaluate IR protections as buyer/recipient, not seller.":""}
+${ctx.alreadyAgreed?"- Already agreed — do not flag: "+ctx.alreadyAgreed:""}
+${ctx.notes?"- Priority issues: "+ctx.notes:""}
+${clauseData}
+
+Return JSON with only a deviations array for these clauses: Auto-Renewal, Warranties, Dispute Resolution, PHI/HIPAA Compliance, EU/GDPR Transfers, Data Residency, Data Breach Notification, IR Data Use Rights.
+Each deviation: {"clause","irStandard","contractPosition","status"(Standard/Acceptable Variance/Negotiate/Escalate),"tradeability"(Hard Hold/Tradeable/Accept If Pushed),"concern","stanceRecommendation","suggestedLanguage"}`;
+}
+
+// ── REDLINE ──
+async function runRedline(){
+  const sel=document.getElementById('redlineContractSelect').value;
+  if(!sel)return showToast('Select a contract first');
+  const c=contracts.find(x=>String(x.id)===sel);
+  if(!c)return;
+  const cpTypeLabel=document.getElementById('cpType').selectedOptions[0]?.text||'';
+  const ctx=getRedlineContext();
+
+  const setStatus=msg=>document.getElementById('redlineOutput').innerHTML=`<div class="analyzing-state"><div class="spin"></div><div style="font-weight:500;margin-bottom:4px">${msg}</div><div style="font-size:12px">Stance: ${negotiationStance} · ${cpTypeLabel.split('—')[0].trim()}</div></div>`;
+  setStatus(`Step 1 of 2 — Analyzing core clauses for ${c.customer||c.file}…`);
+
+  try{
+    const sys='You are a senior legal analyst at Integrated Research. Return only valid JSON, no markdown, no backticks.';
+    const [r1,r2]=await Promise.all([
+      callClaude([{role:'user',content:buildRedlinePrompt1(c,ctx)}],sys),
+      callClaude([{role:'user',content:buildRedlinePrompt2(c,ctx)}],sys).catch(()=>({deviations:[]}))
+    ]);
+    setStatus(`Combining results…`);
+    const result={
+      riskScore:r1.riskScore||'Medium',
+      overallSummary:r1.overallSummary||'',
+      deviations:[...(r1.deviations||[]),...(r2.deviations||[])]
+    };
+    result.analyzedAt=new Date().toISOString();
+    result.stance=negotiationStance;
+    c.redline=result;
+    renderRedlineResult(result,c);refreshAll();saveContracts();showToast('Analysis complete');
+  } catch(err){
+    document.getElementById('redlineOutput').innerHTML=`<div class="analyzing-state" style="color:#a32d2d">Analysis failed: ${err.message}</div>`;
+  }
+}
+
+function renderRedlineResult(r,c){
+  const scoreClass={Low:'low',Medium:'medium',High:'high',Critical:'critical'}[r.riskScore]||'medium';
+  const scoreColor={Low:'#3b6d11',Medium:'#854f0b',High:'#a32d2d',Critical:'#fff'}[r.riskScore]||'#854f0b';
+  const stanceBadge={hardline:'<span class="badge badge-red" style="font-size:10px">Hard Line</span>',balanced:'<span class="badge badge-blue" style="font-size:10px">Balanced</span>',pragmatic:'<span class="badge badge-green" style="font-size:10px">Pragmatic</span>'}[r.stance||negotiationStance]||'';
+  const tradeColor={'Hard Hold':'#fde8e8','Tradeable':'#faeeda','Accept If Pushed':'#eef3ff'};
+  const tradeFg={'Hard Hold':'#a32d2d','Tradeable':'#854f0b','Accept If Pushed':'#2d4da3'};
+
+  let html=`<div class="risk-banner ${scoreClass}" style="justify-content:space-between">
+    <div style="display:flex;align-items:center;gap:16px">
+      <div class="risk-score" style="color:${scoreColor}">${r.riskScore||'—'}</div>
+      <div class="risk-summary" style="color:${scoreColor}"><strong>${c.customer||c.file}</strong> — ${r.overallSummary||''}</div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">${stanceBadge}</div>
+  </div>
+  <!-- LEGEND -->
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:11px;align-items:center">
+    <span style="color:#888;font-weight:500">Tradeability:</span>
+    <span class="trade-tag trade-hold">Hard Hold</span><span style="font-size:11px;color:#666">Never moved in real deals</span>
+    <span class="trade-tag trade-trade">Tradeable</span><span style="font-size:11px;color:#666">IR has conceded in comparable deals</span>
+    <span class="trade-tag" style="background:#eef3ff;color:#2d4da3">Accept If Pushed</span><span style="font-size:11px;color:#666">Strategic accounts only</span>
+  </div>
+  <div class="rdline-table"><table>
+    <thead><tr>
+      <th style="width:12%">Clause</th>
+      <th style="width:9%">Status</th>
+      <th style="width:9%">Tradeability</th>
+      <th style="width:18%">IR Standard</th>
+      <th style="width:18%">Contract Position</th>
+      <th style="width:34%">Concern · Stance Recommendation · Suggested Language</th>
+    </tr></thead><tbody>`;
+
+  (r.deviations||[]).forEach(d=>{
+    const sc={Standard:'status-standard',['Acceptable Variance']:'status-acceptable',Negotiate:'status-negotiate',Escalate:'status-escalate'}[d.status]||'status-negotiate';
+    const tbg=tradeColor[d.tradeability]||'#f5f4f1';
+    const tfg=tradeFg[d.tradeability]||'#666';
+    const stanceHtml=d.stanceRecommendation?`<div style="margin-top:6px;padding:6px 8px;background:#f5f4f1;border-radius:6px;font-size:11px;color:#1a1a1a"><strong>Stance (${r.stance||negotiationStance}):</strong> ${d.stanceRecommendation}</div>`:'';
+    const langHtml=d.suggestedLanguage?`<div style="margin-top:5px;font-size:11px;color:#888;font-style:italic;border-left:2px solid #e0ddd6;padding-left:8px">${d.suggestedLanguage}</div>`:'';
+    html+=`<tr>
+      <td style="font-weight:500">${d.clause}</td>
+      <td><span class="status-pill ${sc}">${d.status}</span></td>
+      <td><span style="font-size:10px;font-weight:600;padding:2px 6px;border-radius:3px;background:${tbg};color:${tfg}">${d.tradeability||'—'}</span></td>
+      <td style="color:#555">${d.irStandard||'—'}</td>
+      <td style="color:#555">${d.contractPosition||'—'}</td>
+      <td>${d.concern?`<div style="color:#1a1a1a">${d.concern}</div>`:''}${stanceHtml}${langHtml}</td>
+    </tr>`;
+  });
+  html+=`</tbody></table></div>
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button class="btn btn-primary" onclick="openReviewModal('${c.id}')">Request Review via Teams</button>
+    <button class="btn" onclick="exportRedline('${c.id}')">Export CSV</button>
+    <button class="btn btn-blue" onclick="generateTrackedChangesDoc('${c.id}')" id="generateDocBtn_${c.id}" style="background:#1a1a1a;color:#fff;border-color:#1a1a1a">⬇ Generate Redline Doc (.docx)</button>
+    <div style="flex:1"></div>
+    <span style="font-size:11px;color:#bbb;align-self:center">Re-run with a different stance to compare positions</span>
+  </div>
+  <div id="generateDocStatus_${c.id}" style="margin-top:8px;font-size:12px;display:none"></div>`;
+  document.getElementById('redlineOutput').innerHTML=html;
+}
+
+function exportRedline(id){
+  const c=contracts.find(x=>String(x.id)===String(id));
+  if(!c||!c.redline)return;
+  const hdr=['Clause','Status','Tradeability','IR Standard','Contract Position','Concern','Stance Recommendation','Suggested Language'];
+  const rows=(c.redline.deviations||[]).map(d=>[`"${d.clause}"`,`"${d.status}"`,`"${d.tradeability||''}"`,`"${(d.irStandard||'').replace(/"/g,"'")}"`,`"${(d.contractPosition||'').replace(/"/g,"'")}"`,`"${(d.concern||'').replace(/"/g,"'")}"`,`"${(d.stanceRecommendation||'').replace(/"/g,"'")}"`,`"${(d.suggestedLanguage||'').replace(/"/g,"'")}"`]);
+  const csv=[hdr,...rows].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=`redline_${(c.customer||'contract').replace(/\s/g,'_')}_${negotiationStance}_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  showToast('Redline CSV exported');
+}
+
+function populateRedlineSelect(){
+  const sel=document.getElementById('redlineContractSelect'),cur=sel.value;
+  sel.innerHTML='<option value="">— Select a contract to analyze —</option>';
+  contracts.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=(c.customer||c.file||'Unknown')+(c.redline?` ✓ (${c.redline.riskScore}·${c.redline.stance||'?'})`:'');sel.appendChild(o)});
+  if(cur)sel.value=cur;
+}
+
+// ── REVIEW MODAL ──
+function openReviewModal(id){
+  const c=contracts.find(x=>String(x.id)===String(id));if(!c)return;
+  document.getElementById('reviewModal').classList.add('open');
+  document.getElementById('reviewNote').value='';
+  document.getElementById('webhookResult').className='webhook-result';
+  document.getElementById('copyPayloadBtn').style.display='none';
+  pendingPayload=null;
+  document.getElementById('reviewModalContractInfo').innerHTML=`<strong>${c.customer||c.file}</strong> &nbsp;·&nbsp; ${fmt(c.arr)} &nbsp;·&nbsp; Renewal: ${fmtDate(c.renewal)} &nbsp;·&nbsp; ${c.status||'—'}`+(c.redline?` &nbsp;·&nbsp; Risk: <strong>${c.redline.riskScore}</strong> · Stance: ${c.redline.stance||'?'}`:'');
+  document.getElementById('reviewModal').dataset.cid=id;
+  document.getElementById('channelCheckboxes').innerHTML=webhookChannels.length?webhookChannels.map(w=>`<label class="checkbox-item"><input type="checkbox" value="${w.id}" class="ch-channel"> ${w.name}</label>`).join(''):'<div style="font-size:12px;color:#888">No channels configured — add in Settings.</div>';
+  document.getElementById('reviewerCheckboxes').innerHTML=reviewers.length?reviewers.map(r=>`<label class="checkbox-item"><input type="checkbox" value="${r.id}" class="ch-reviewer"> ${r.name} <span style="color:#888;font-size:11px">${r.role}</span></label>`).join(''):'<div style="font-size:12px;color:#888">No reviewers configured — add in Settings.</div>';
+}
+function closeReviewModal(){document.getElementById('reviewModal').classList.remove('open')}
+
+async function sendReviewRequest(){
+  const cid=document.getElementById('reviewModal').dataset.cid;
+  const c=contracts.find(x=>String(x.id)===String(cid));if(!c)return;
+  const note=document.getElementById('reviewNote').value.trim();
+  const selectedChannels=Array.from(document.querySelectorAll('.ch-channel:checked')).map(el=>webhookChannels.find(w=>String(w.id)===String(el.value))).filter(Boolean);
+  const selectedReviewers=Array.from(document.querySelectorAll('.ch-reviewer:checked')).map(el=>reviewers.find(r=>String(r.id)===String(el.value))).filter(Boolean);
+  if(!selectedChannels.length)return showToast('Select at least one Teams channel');
+  const payload=buildTeamsPayload(c,selectedReviewers,note);
+  pendingPayload=payload;
+  const btn=document.querySelector('#reviewModal .btn-primary');
+  btn.textContent='Sending…';btn.disabled=true;
+  const resultEl=document.getElementById('webhookResult');
+  let allOk=true;
+  for(const ch of selectedChannels){
+    try{
+      const paPayload={text:JSON.stringify(payload)};
+      const resp=await fetch(ch.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(paPayload)});
+      // no-cors returns opaque response — assume success if no exception thrown
+    }
+    catch(err){allOk=false;resultEl.textContent=`Could not send to "${ch.name}": ${err.message}. Use Copy Payload → Power Automate relay.`;resultEl.className='webhook-result err';document.getElementById('copyPayloadBtn').style.display=''}
+  }
+  btn.textContent='Send to Teams';btn.disabled=false;
+  if(allOk){c.reviewStatus='Pending Review';resultEl.textContent=`✓ Review request sent to ${selectedChannels.length} channel${selectedChannels.length>1?'s':''}`;resultEl.className='webhook-result ok';saveContracts();refreshAll();setTimeout(closeReviewModal,2000)}
+}
+
+function buildTeamsPayload(c,selectedReviewers,note){
+  const reviewerNames=selectedReviewers.map(r=>r.name+(r.role?` (${r.role})`:'')).join(', ')||'—';
+  const riskText=c.redline?`${c.redline.riskScore} · Stance: ${c.redline.stance||'?'} · ${c.redline.overallSummary||''}`:'Not analyzed';
+  const escalateCount=(c.redline?.deviations||[]).filter(d=>d.status==='Escalate').length;
+  const hardHoldCount=(c.redline?.deviations||[]).filter(d=>d.tradeability==='Hard Hold'&&d.status!=='Standard').length;
+  return{"@type":"MessageCard","@context":"http://schema.org/extensions","themeColor":"1a1a1a","summary":`Contract ready for review: ${c.customer||c.file}`,"sections":[{"activityTitle":"📋 Contract Review Request","activitySubtitle":"ContractIQ — IR Legal CLM","facts":[{"name":"Customer","value":c.customer||c.file||'—'},{"name":"ARR","value":fmt(c.arr)},{"name":"Renewal","value":fmtDate(c.renewal)},{"name":"Status","value":c.status||'—'},{"name":"Governing Law","value":c.govLaw||'—'},{"name":"Baseline Risk","value":riskText},{"name":"Hard Hold Deviations","value":hardHoldCount>0?`⚠️ ${hardHoldCount} hard hold position(s) at risk`:'None'},{"name":"Escalate Items","value":escalateCount>0?`⚠️ ${escalateCount} item(s) require escalation`:'None'},{"name":"Assigned Reviewers","value":reviewerNames},{"name":"Note","value":note||'—'}]}]};
+}
+
+function copyWebhookPayload(){if(!pendingPayload)return;navigator.clipboard.writeText(JSON.stringify(pendingPayload,null,2)).then(()=>showToast('Payload copied')).catch(()=>showToast('Copy failed'))}
+
+// ── FILE HANDLING ──
+async function readPdfAsBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res({isPdf:true,data:e.target.result.split(',')[1]});r.onerror=()=>rej(new Error('PDF read failed'));r.readAsDataURL(file)})}
+async function readDocxAsText(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=async e=>{try{const result=await mammoth.extractRawText({arrayBuffer:e.target.result});res(result.value)}catch(err){rej(new Error('DOCX read failed: '+err.message))}};r.onerror=()=>rej(new Error('DOCX read failed'));r.readAsArrayBuffer(file)})}
+async function readFileAsText(file){
+  if(file.name.toLowerCase().endsWith('.pdf'))return await readPdfAsBase64(file);
+  if(file.name.toLowerCase().endsWith('.docx'))return await readDocxAsText(file);
+  return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=()=>rej(new Error('Read failed'));r.readAsText(file)});
+}
+
+async function callClaude(messages,systemMsg=''){
+  const k=getApiKey();if(!k)throw new Error('No API key — enter in Upload tab');
+  const body={model:'claude-sonnet-4-5',max_tokens:8000,messages};if(systemMsg)body.system=systemMsg;
+  const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
+  if(!resp.ok){const e=await resp.json().catch(()=>({}));throw new Error(e.error?.message||`API error ${resp.status}`)}
+  const data=await resp.json();
+  let raw=data.content.find(b=>b.type==='text')?.text||'{}';
+  raw=raw.replace(/```json|```/g,'').trim();
+  // If JSON was truncated, attempt to close it gracefully
+  try{return JSON.parse(raw)}catch(e){
+    // Find last complete object in deviations array and close the JSON
+    const lastComma=raw.lastIndexOf(',{"clause"');
+    const lastBrace=raw.lastIndexOf(',{"clause"')<0?raw.lastIndexOf('{"clause"'):lastComma;
+    const truncated=lastBrace>0?raw.substring(0,lastBrace)+']}':raw;
+    try{return JSON.parse(truncated+'}')}catch(e2){
+      try{return JSON.parse(truncated+']}')}catch(e3){
+        throw new Error('Response too large to parse — try a shorter contract or contact support');
+      }
+    }
+  }
+}
+
+function handleFolderInput(files){const valid=Array.from(files).filter(f=>f.name.endsWith('.pdf')||f.name.endsWith('.docx'));if(!valid.length)return;const by={};valid.forEach(f=>{const p=f.webkitRelativePath?f.webkitRelativePath.split('/'):[''];const folder=p.length>1?p[0]:'';if(!by[folder])by[folder]=[];by[folder].push(f)});Object.entries(by).forEach(([folder,fls])=>handleFiles(fls,folder));document.getElementById('folderInput').value=''}
+let dragCounter=0;
+document.addEventListener('dragenter',e=>{e.preventDefault();dragCounter++;document.getElementById('dropOverlay').classList.add('active')});
+document.addEventListener('dragleave',()=>{dragCounter--;if(dragCounter<=0){dragCounter=0;document.getElementById('dropOverlay').classList.remove('active')}});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',async e=>{e.preventDefault();dragCounter=0;document.getElementById('dropOverlay').classList.remove('active');const items=e.dataTransfer.items;if(!items)return;const allFiles=[];const entries=Array.from(items).map(i=>i.webkitGetAsEntry?i.webkitGetAsEntry():null).filter(Boolean);await Promise.all(entries.map(entry=>readEntry(entry,'',allFiles)));const valid=allFiles.filter(({file})=>file.name.endsWith('.pdf')||file.name.endsWith('.docx'));const by={};valid.forEach(({file,folder})=>{if(!by[folder])by[folder]=[];by[folder].push(file)});Object.entries(by).forEach(([folder,fls])=>handleFiles(fls,folder))});
+async function readEntry(entry,path,results){if(entry.isFile){await new Promise(res=>entry.file(f=>{results.push({file:f,folder:path});res()}))}else if(entry.isDirectory){const reader=entry.createReader();await new Promise(res=>{const readAll=()=>reader.readEntries(async entries=>{if(!entries.length)return res();await Promise.all(entries.map(e=>readEntry(e,path||entry.name,results)));readAll()});readAll()})}}
+
+const CONCURRENCY=3;
+async function handleFiles(files,folder){
+  if(!files.length)return;batchCancelled=false;
+  const queue=document.getElementById('uploadQueue');
+  const tasks=files.map(file=>{const sid='qi_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);const div=document.createElement('div');div.className='queue-item';div.id=sid;div.innerHTML=`<div class="qi-row">${folder?`<span class="qi-folder">${folder}/</span>`:''}<span class="qi-name">${file.name}</span><span class="qi-size">${(file.size/1024).toFixed(0)} KB</span><span class="qi-status" id="${sid}_s" style="color:#bbb">Queued</span></div><div class="progress-bar"><div class="progress-fill" id="${sid}_b" style="width:0%"></div></div>`;queue.prepend(div);return{file,folder,sid}});
+  batchTotal+=tasks.length;updateBatch();
+  let idx=0;async function runNext(){while(idx<tasks.length){if(batchCancelled)break;const task=tasks[idx++];await processFile(task)}}
+  await Promise.all(Array.from({length:Math.min(CONCURRENCY,tasks.length)},runNext));
+  document.getElementById('fileInput').value='';
+}
+async function processFile({file,folder,sid}){
+  const sEl=document.getElementById(`${sid}_s`),bEl=document.getElementById(`${sid}_b`);if(!sEl)return;
+  sEl.innerHTML='<span class="dot-row"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>';bEl.style.width='10%';
+  try{bEl.style.width='25%';const content=await readFileAsText(file);bEl.style.width='45%';const extracted=await callClaudeExtract(content);
+    const customerName=extracted.customer||file.name;
+    // Store raw file as base64 for tracked-changes doc generation
+    const rawB64=await new Promise(res=>{const fr=new FileReader();fr.onload=e=>res(e.target.result.split(',')[1]);fr.readAsDataURL(file)});
+    extracted.folder=folder;extracted.notes='';extracted.reviewStatus='Not Submitted';extracted.redline=null;
+    extracted.fileName=file.name;extracted.fileData=rawB64;
+    const record=Object.assign({id:Date.now()+Math.random(),file:customerName},extracted);
+    bEl.style.width='100%';sEl.innerHTML='<span style="color:#3b6d11;font-size:11px">✓ Done</span>';
+    contracts.push(record);batchDoneCount++;saveContracts();showToast(`✓ ${customerName}`)}
+  catch(err){sEl.innerHTML='<span style="color:#a32d2d;font-size:11px">✗ Error</span>';bEl.style.background='#f09595';const errDiv=document.createElement('div');errDiv.style.cssText='font-size:11px;color:#a32d2d;margin-top:4px';errDiv.textContent=err.message||'Extraction failed';document.getElementById(sid).appendChild(errDiv);batchFailCount++}
+  updateBatch();refreshAll();
+}
+function updateBatch(){const h=document.getElementById('batchHeader'),remaining=batchTotal-batchDoneCount-batchFailCount;if(batchTotal===0){h.classList.remove('active');return}h.classList.add('active');const pct=Math.round(((batchDoneCount+batchFailCount)/batchTotal)*100);document.getElementById('batchFill').style.width=pct+'%';document.getElementById('batchLabel').textContent=remaining>0?`Processing ${remaining} remaining…`:`Complete — ${batchDoneCount} extracted, ${batchFailCount} failed`;document.getElementById('batchDone').textContent=batchDoneCount+' done';document.getElementById('batchFailed').textContent=batchFailCount+' failed';document.getElementById('batchRemaining').textContent=remaining+' remaining'}
+function cancelBatch(){batchCancelled=true}
+
+// ── RENDERING ──
+function fmt(n){if(!n&&n!==0)return'—';return n>=1000000?'$'+(n/1000000).toFixed(1)+'M':'$'+(n/1000).toFixed(0)+'k'}
+function fmtDate(d){if(!d)return'—';try{return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}catch{return d}}
+function statusBadge(s){const m={Active:'badge-green','Expiring Soon':'badge-amber',Expired:'badge-gray'};return`<span class="badge ${m[s]||'badge-gray'}">${s||'Unknown'}</span>`}
+function reviewBadge(s){const m={'Not Submitted':'badge-gray','Pending Review':'badge-amber',Approved:'badge-green',Escalated:'badge-red'};return`<span class="badge ${m[s]||'badge-gray'}" style="font-size:10px">${s||'Not Submitted'}</span>`}
+function riskBadge(r){if(!r)return'<span style="color:#bbb;font-size:11px">—</span>';const m={Low:'badge-green',Medium:'badge-amber',High:'badge-red',Critical:'badge-red'};return`<span class="badge ${m[r]||'badge-gray'}" style="font-size:10px">${r}</span>`}
+
+function refreshAll(){
+  renderStats();renderTable();renderCube();populateRedlineSelect();
+  if(document.getElementById('view-clauses').classList.contains('active')){renderClauseChips();renderClauseResults()}
+  const cnt=contracts.length;document.getElementById('sidebarCount').textContent=cnt+' contract'+(cnt!==1?'s':'');
+  document.getElementById('clearAllBtn').style.display=cnt>0?'':'none';
+}
+function renderStats(){const total=contracts.length,active=contracts.filter(c=>c.status==='Active').length,arr=contracts.reduce((a,c)=>a+(c.arr||0),0),exp=contracts.filter(c=>c.status==='Expiring Soon').length;document.getElementById('statsRow').innerHTML=`<div class="stat-card"><div class="stat-label">Total Contracts</div><div class="stat-val">${total}</div></div><div class="stat-card"><div class="stat-label">Active</div><div class="stat-val">${active}</div></div><div class="stat-card"><div class="stat-label">Total ARR</div><div class="stat-val">${arr?fmt(arr):'—'}</div></div><div class="stat-card"><div class="stat-label">Expiring Soon</div><div class="stat-val">${exp}</div></div>`}
+function getFiltered(){const q=(document.getElementById('globalSearch').value||'').toLowerCase(),s=document.getElementById('statusFilter').value,rv=document.getElementById('reviewFilter').value;let data=contracts.filter(c=>(!q||(c.customer||'').toLowerCase().includes(q)||(c.file||'').toLowerCase().includes(q)||(c.cpType||'').toLowerCase().includes(q)||(c.contractType||'').toLowerCase().includes(q))&&(!s||c.status===s)&&(!rv||(c.reviewStatus||'Not Submitted')===rv));if(sortCol){data=[...data].sort((a,b)=>{if(sortCol==='riskScore'){const order={Critical:4,High:3,Medium:2,Low:1};return sortDir*((order[a.redline?.riskScore]||0)-(order[b.redline?.riskScore]||0))}let av=a[sortCol]||'',bv=b[sortCol]||'';if(sortCol==='effective'||sortCol==='renewal'){av=av||'9999';bv=bv||'9999'}return sortDir*String(av).localeCompare(String(bv))})}return data}
+function sortTable(col){if(sortCol===col)sortDir*=-1;else{sortCol=col;sortDir=1}document.querySelectorAll('#view-repository thead th').forEach(th=>{th.classList.remove('sort-asc','sort-desc');const a=th.querySelector('.sa');if(a)a.style.opacity='.3'});const colMap={customer:1,status:2,effective:3,riskScore:4,cpType:5,contractType:6,strategicImportance:7,reviewStatus:8};if(col in colMap){const th=document.querySelectorAll('#view-repository thead th')[colMap[col]];if(th){th.classList.add(sortDir===1?'sort-asc':'sort-desc');const a=th.querySelector('.sa');if(a)a.style.opacity='1'}}renderTable()}
+function confirmClearAll(){if(!contracts.length)return;if(confirm(`Permanently remove all ${contracts.length} contracts? This cannot be undone.`)){clearAllContracts()}}
+function clearAllContracts(){contracts=[];saveContracts();closePanel();refreshAll();showToast('All contracts cleared')}
+function renderTable(){
+  const data=getFiltered();
+  if(!data.length){document.getElementById('contractTableBody').innerHTML=`<tr><td colspan="10" class="empty-state">${contracts.length?'No contracts match':'Upload contracts to get started'}</td></tr>`;return}
+  const sel=(val,opts,field,id)=>`<select class="inline-edit" onchange="updateField('${id}','${field}',this.value)">${opts.map(o=>`<option value="${o}"${val===o?' selected':''}>${o}</option>`).join('')}</select>`;
+  const statusOpts=['Active','Expiring Soon','Expired'];
+  const cpOpts=['Direct Client','Reseller','MSP','Supplier','Agency',''];
+  const ctOpts=['MSA','Order Letter','Client Schedule','SOW','NDA','PSA','Other',''];
+  const siOpts=['Strategic','Significant','Standard',''];
+  const rsOpts=['Not Submitted','Pending Review','Approved','Escalated'];
+  document.getElementById('contractTableBody').innerHTML=data.map(c=>`<tr>
+    <td><input type="checkbox" class="row-checkbox" value="${c.id}" onchange="updateDeleteBtn()"></td>
+    <td title="${c.customer||''}" style="cursor:pointer;font-weight:500" onclick="openPanel('${c.id}')">${c.customer||c.file||'—'}</td>
+    <td>${sel(c.status||'Active',statusOpts,'status',c.id)}</td>
+    <td><input class="inline-edit" type="date" value="${c.effective||''}" onchange="updateField('${c.id}','effective',this.value)" style="width:110px"></td>
+    <td>${riskBadge(c.redline?.riskScore)}</td>
+    <td>${sel(c.cpType||'',cpOpts,'cpType',c.id)}</td>
+    <td>${sel(c.contractType||'',ctOpts,'contractType',c.id)}</td>
+    <td>${sel(c.strategicImportance||'',siOpts,'strategicImportance',c.id)}</td>
+    <td>${sel(c.reviewStatus||'Not Submitted',rsOpts,'reviewStatus',c.id)}</td>
+    <td style="display:flex;gap:4px"><button class="btn" style="padding:4px 8px;font-size:11px" onclick="openPanel('${c.id}')">View</button><button class="btn btn-blue" style="padding:4px 8px;font-size:11px" onclick="openRedlineFor('${c.id}')">Redline</button></td>
+  </tr>`).join('');
+  updateDeleteBtn();
+}
+function renderCube(){if(!contracts.length){document.getElementById('cubeTableBody').innerHTML=`<tr><td colspan="10" class="empty-state">No contracts loaded yet</td></tr>`;return}document.getElementById('cubeTableBody').innerHTML=contracts.map(c=>`<tr><td style="font-weight:500;white-space:nowrap">${c.customer||'—'}</td><td>${fmt(c.arr)}</td><td>${fmtDate(c.effective)}</td><td>${fmtDate(c.renewal)}</td><td>${c.autoRenew||'—'}</td><td>${c.noticePeriod||'—'}</td><td>${c.lolCap||'—'}</td><td>${c.govLaw||'—'}</td><td style="max-width:160px;white-space:normal;font-size:11px;line-height:1.4">${(c.clauses?.Assignment?.summary||'—').substring(0,90)}…</td><td>${statusBadge(c.status)}</td></tr>`).join('')}
+function renderClauseChips(){document.getElementById('clauseChips').innerHTML=CLAUSES.map(cl=>`<button class="clause-chip ${cl===selectedClause?'sel':''}" onclick="selectClause('${cl}')">${cl}</button>`).join('')}
+function selectClause(cl){selectedClause=cl;renderClauseChips();renderClauseResults()}
+function renderClauseResults(){const q=(document.getElementById('globalSearch').value||'').toLowerCase();const filtered=contracts.filter(c=>!q||(c.customer||'').toLowerCase().includes(q));if(!filtered.length){document.getElementById('clauseResults').innerHTML=`<div class="empty-state">No contracts yet.<p>Upload contracts and AI will extract all clauses automatically.</p></div>`;return}document.getElementById('clauseResults').innerHTML=filtered.map(c=>{const cl=c.clauses?.[selectedClause]||{summary:'Not extracted',full:''};const uid=`cr_${c.id}_${selectedClause.replace(/\s/g,'')}`;return`<div class="clause-result-card"><div class="clause-result-header"><h3>${c.customer||c.file||'—'}</h3><div style="display:flex;align-items:center;gap:8px">${statusBadge(c.status)}<span style="font-size:11px;color:#888">${fmtDate(c.renewal)}</span></div></div><div class="clause-result-body"><p class="cr-summary">${cl.summary}</p><div class="cr-full-text" id="${uid}">${cl.full}</div><button class="toggle-full" onclick="toggleCRFull('${uid}',this)">Show full clause text</button></div></div>`}).join('')}
+function toggleCRFull(uid,btn){const el=document.getElementById(uid);if(el.classList.toggle('show'))btn.textContent='Hide full clause text';else btn.textContent='Show full clause text'}
+
+function openPanel(id){
+  const c=contracts.find(x=>String(x.id)===String(id));if(!c)return;
+  currentPanelId=id;
+  document.getElementById('panelTitle').textContent=c.customer||c.file||'Contract Detail';
+  document.getElementById('panelActions').innerHTML=`<button class="btn btn-primary" onclick="openReviewModal('${c.id}')">Request Review</button><button class="btn btn-blue" onclick="openRedlineFor('${c.id}')">Redline Analysis</button><button class="btn btn-danger" style="margin-left:auto" onclick="deleteContract('${c.id}')">Remove</button>`;
+  const rsRow=document.getElementById('reviewStatusRow');
+  rsRow.innerHTML=`<span class="rs-label">Review:</span>${reviewBadge(c.reviewStatus||'Not Submitted')}&nbsp;&nbsp;<select style="font-size:11px;padding:3px 6px;border-radius:5px;border:0.5px solid #d8d5cf;background:#fff;color:#1a1a1a" onchange="updateReviewStatus('${c.id}',this.value)">${REVIEW_STATUSES.map(s=>`<option value="${s}" ${(c.reviewStatus||'Not Submitted')===s?'selected':''}>${s}</option>`).join('')}</select>${c.redline?`&nbsp;&nbsp;<span class="rs-label">Risk:</span> ${riskBadge(c.redline.riskScore)}&nbsp;<span style="font-size:10px;color:#888">·&nbsp;stance: ${c.redline.stance||'?'}</span>`:''}`;
+  let flagsHtml=c.flags&&c.flags.length?`<div style="padding:12px 20px;border-bottom:0.5px solid #e8e5df;display:flex;gap:6px;flex-wrap:wrap">${c.flags.map(f=>`<span class="flag-cell">⚑ ${f}</span>`).join('')}</div>`:'';
+  let html=flagsHtml+`<div class="meta-grid"><div class="meta-item"><label>ARR</label><span>${fmt(c.arr)}</span></div><div class="meta-item"><label>Status</label><span>${c.status||'—'}</span></div><div class="meta-item"><label>Effective</label><span>${fmtDate(c.effective)}</span></div><div class="meta-item"><label>Renewal</label><span>${fmtDate(c.renewal)}</span></div><div class="meta-item"><label>Governing Law</label><span>${c.govLaw||'—'}</span></div><div class="meta-item"><label>Venue</label><span>${c.venue||'—'}</span></div><div class="meta-item"><label>LOL Cap</label><span>${c.lolCap||'—'}</span></div><div class="meta-item"><label>Auto-Renew</label><span>${c.autoRenew||'—'}</span></div>${c.folder?`<div class="meta-item"><label>Source Folder</label><span>${c.folder}</span></div>`:''}</div>`;
+  const nid=`notes_${c.id}`;html+=`<div class="clause-block"><div class="clause-label">Internal Notes</div><textarea class="notes-area" id="${nid}" placeholder="Add internal notes…" onchange="saveNotes('${c.id}','${nid}')">${c.notes||''}</textarea><div class="notes-saved" id="${nid}_saved">Saved</div></div>`;
+  CLAUSES.forEach(cl=>{const data=c.clauses?.[cl]||{summary:'Not found',full:''};const uid=`panel_${c.id}_${cl.replace(/\s/g,'')}`;html+=`<div class="clause-block"><div class="clause-label">${cl}</div><div class="clause-summary">${data.summary}</div><div class="clause-full" id="${uid}">${data.full}</div><button class="toggle-full" onclick="togglePF('${uid}',this)">Show full clause text</button></div>`});
+  document.getElementById('panelContent').innerHTML=html;
+  document.getElementById('detailPanel').style.display='block';
+  document.getElementById('panelOverlay').classList.add('open');
+}
+function toggleSelectAll(cb){document.querySelectorAll('.row-checkbox').forEach(el=>el.checked=cb.checked);updateDeleteBtn()}
+function updateDeleteBtn(){const anyChecked=document.querySelectorAll('.row-checkbox:checked').length>0;document.getElementById('deleteSelectedBtn').style.display=anyChecked?'':'none'}
+function deleteSelected(){
+  const ids=Array.from(document.querySelectorAll('.row-checkbox:checked')).map(el=>el.value);
+  if(!ids.length)return;
+  if(!confirm(`Delete ${ids.length} contract${ids.length>1?'s':''}?`))return;
+  contracts=contracts.filter(c=>!ids.includes(String(c.id)));
+  saveContracts();refreshAll();showToast(`Deleted ${ids.length} contract${ids.length>1?'s':''}`);
+}
+function updateField(id,field,value){
+  const c=contracts.find(x=>String(x.id)===String(id));if(!c)return;
+  c[field]=value;saveContracts();
+  if(field==='status'||field==='arr')renderStats();
+}
+function updateReviewStatus(id,status){const c=contracts.find(x=>String(x.id)===String(id));if(!c)return;c.reviewStatus=status;saveContracts();refreshAll();showToast(`Status: ${status}`)}
+function saveNotes(id,nid){const c=contracts.find(x=>String(x.id)===String(id));if(!c)return;c.notes=document.getElementById(nid).value;saveContracts();const saved=document.getElementById(nid+'_saved');if(saved){saved.style.display='block';setTimeout(()=>saved.style.display='none',1500)}}
+function deleteContract(id){contracts=contracts.filter(x=>String(x.id)!==String(id));closePanel();refreshAll();showToast('Contract removed')}
+function togglePF(uid,btn){const el=document.getElementById(uid);if(el.classList.toggle('show'))btn.textContent='Hide full clause text';else btn.textContent='Show full clause text'}
+function maybeClosePanel(e){if(e.target===document.getElementById('panelOverlay'))closePanel()}
+function closePanel(){document.getElementById('detailPanel').style.display='none';document.getElementById('panelOverlay').classList.remove('open');currentPanelId=null}
+function openRedlineFor(id){switchView('redline',document.getElementById('nav-redline'));setTimeout(()=>{document.getElementById('redlineContractSelect').value=id;const c=contracts.find(x=>String(x.id)===String(id));if(c&&c.redline)renderRedlineResult(c.redline,c)},50)}
+function onSearch(){renderTable();if(document.getElementById('view-clauses').classList.contains('active'))renderClauseResults()}
+function switchView(v,el){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));document.getElementById('view-'+v).classList.add('active');if(el)el.classList.add('active');if(v==='cube')renderCube();if(v==='clauses'){renderClauseChips();renderClauseResults()}if(v==='redline')populateRedlineSelect()}
+function exportCube(){if(!contracts.length)return;const hdr=['Customer','ARR','Effective','Renewal','Auto-Renew','Notice Period','LOL Cap','Governing Law','Venue','Assignment Summary','Status','Review Status','Risk Score','Redline Stance','Flags','Notes'];const rows=contracts.map(c=>[`"${c.customer||''}"`,c.arr||0,c.effective||'',c.renewal||'',`"${c.autoRenew||''}"`,`"${c.noticePeriod||''}"`,`"${c.lolCap||''}"`,`"${c.govLaw||''}"`,`"${c.venue||''}"`,`"${(c.clauses?.Assignment?.summary||'').replace(/"/g,"'")}"`,c.status||'',c.reviewStatus||'Not Submitted',c.redline?.riskScore||'',c.redline?.stance||'',`"${(c.flags||[]).join('; ')}"`,`"${(c.notes||'').replace(/"/g,"'")}"`]);const csv=[hdr,...rows].map(r=>r.join(',')).join('\n');const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='customer_cube_'+new Date().toISOString().slice(0,10)+'.csv';a.click();showToast('CSV exported')}
+// ── LOCAL SERVER & WORKING DRAFTS ──
+const SERVER='http://localhost:5000';
+let serverOnline=false;
+
+async function checkServer(){
+  try{
+    const r=await fetch(SERVER+'/list-drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(2000)});
+    serverOnline=r.ok;
+  }catch{serverOnline=false;}
+  const el=document.getElementById('serverStatus');
+  const warn=document.getElementById('serverWarning');
+  if(el){el.textContent=serverOnline?'● Server running':'● Server not detected';el.style.background=serverOnline?'#eaf3de':'#faeeda';el.style.color=serverOnline?'#3b6d11':'#854f0b';}
+  if(warn)warn.style.display=serverOnline?'none':'';
+  return serverOnline;
+}
+
+async function loadDraftsList(){
+  await checkServer();
+  if(!serverOnline){document.getElementById('draftsTableBody').innerHTML='<tr><td colspan="4" class="empty-state">Start the local server to see working drafts</td></tr>';return;}
+  try{
+    const r=await fetch(SERVER+'/list-drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const data=await r.json();
+    const drafts=data.drafts||[];
+    const tbody=document.getElementById('draftsTableBody');
+    if(!drafts.length){tbody.innerHTML='<tr><td colspan="4" class="empty-state">No working drafts yet</td></tr>';return;}
+    tbody.innerHTML=drafts.map(d=>`<tr>
+      <td style="font-weight:500">📄 ${d.name}</td>
+      <td style="font-size:12px;color:#888">${d.modified}</td>
+      <td style="font-size:12px;color:#888">${(d.size/1024).toFixed(1)} KB</td>
+      <td style="display:flex;gap:4px">
+        <button class="btn btn-blue" style="padding:3px 8px;font-size:11px" onclick="downloadDraft('${d.name}')">Download</button>
+        <button class="btn btn-danger" style="padding:3px 8px;font-size:11px" onclick="deleteDraft('${d.name}')">×</button>
+      </td>
+    </tr>`).join('');
+  }catch(e){console.error('Drafts list error:',e);}
+}
+
+async function downloadDraft(name){
+  // Open the file from WorkingDrafts — server serves it directly
+  showToast('Check your WorkingDrafts folder — file saved there');
+}
+
+async function deleteDraft(name){
+  if(!confirm(`Delete "${name}"?`))return;
+  try{
+    await fetch(SERVER+'/delete-draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+    loadDraftsList();showToast('Draft deleted');
+  }catch(e){showToast('Could not delete — is the server running?');}
+}
+
+async function generateTrackedChangesDoc(contractId){
+  const c=contracts.find(x=>String(x.id)===String(contractId));
+  if(!c||!c.redline){showToast('Run redline analysis first');return;}
+
+  const btn=document.getElementById(`generateDocBtn_${contractId}`);
+  const status=document.getElementById(`generateDocStatus_${contractId}`);
+  if(btn){btn.textContent='Generating…';btn.disabled=true;}
+  if(status){status.style.display='block';status.style.color='#888';status.textContent='Checking local server…';}
+
+  const online=await checkServer();
+  if(!online){
+    if(btn){btn.textContent='⬇ Generate Redline Doc (.docx)';btn.disabled=false;}
+    if(status){status.style.color='#a32d2d';status.innerHTML='Local server not running. Start it with: <code style="background:#f5f4f1;padding:2px 6px;border-radius:4px">python contractiq_server.py</code>';}
+    return;
+  }
+
+  if(status)status.textContent='Preparing document…';
+
+  try{
+    // Get the original file data
+    const fileData=c.fileData||null;
+    const fileType=c.fileName?.toLowerCase().endsWith('.pdf')?'pdf':'docx';
+
+    const payload={
+      fileData:fileData||'',
+      fileName:c.fileName||c.file||'contract.docx',
+      fileType,
+      deviations:c.redline.deviations||[],
+      customer:c.customer||c.file||'Contract'
+    };
+
+    if(status)status.textContent='Injecting tracked changes…';
+    const r=await fetch(SERVER+'/generate-redline',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await r.json();
+
+    if(!data.success)throw new Error(data.error||'Server error');
+
+    // Trigger download
+    const bytes=Uint8Array.from(atob(data.fileData),c=>c.charCodeAt(0));
+    const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=data.fileName;a.click();
+    URL.revokeObjectURL(url);
+
+    if(status){status.style.color='#3b6d11';status.textContent=`✓ Downloaded. Also saved to: WorkingDrafts/${data.fileName}`;}
+    if(btn){btn.textContent='⬇ Generate Redline Doc (.docx)';btn.disabled=false;}
+    showToast(`✓ Redline doc saved to WorkingDrafts`);
+
+  }catch(e){
+    if(status){status.style.color='#a32d2d';status.textContent='Error: '+e.message;}
+    if(btn){btn.textContent='⬇ Generate Redline Doc (.docx)';btn.disabled=false;}
+  }
+}
+
+// ── Store original file data on upload so we can use it for doc generation ──
+// (patch processFile to also store raw file bytes as base64)
+
+// init done
+</script>
+</body>
+</html>
